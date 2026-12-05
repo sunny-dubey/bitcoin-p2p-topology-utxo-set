@@ -107,6 +107,35 @@
         <h3>By year created</h3>
         <div id="cs-year" class="chart"></div>
       </div>
+      <div class="card wide cs-explain">
+        <h3>Storage</h3>
+        <table class="kt">
+          <tr><th>Engine</th><td>LevelDB: embedded key-value store, keys sorted byte by byte, no SQL, no schema</td></tr>
+          <tr><th>Data types</th><td>key = byte array · value = byte array (no strings, integers or columns)</td></tr>
+          <tr><th>One entry</th><td>one unspent output (UTXO)</td></tr>
+          <tr><th>Entries</th><td>161,984,764</td></tr>
+        </table>
+        <h3>Why it is encoded</h3>
+        <table class="kt">
+          <thead><tr><th>Step</th><th>Applied to</th><th>Why</th></tr></thead>
+          <tr><th>XOR, 8-byte key</th><td>every value</td><td>stops antivirus programs matching malware byte patterns and quarantining DB files (v0.12)</td></tr>
+          <tr><th>VARINT (base-128)</th><td>vout, height, amount, script size</td><td>small numbers: 1–3 bytes, not 8</td></tr>
+          <tr><th>height × 2 + coinbase</th><td>first value field</td><td>coinbase outputs spendable only after 100 blocks; 1 field holds both</td></tr>
+          <tr><th>Amount compression</th><td>satoshis</td><td>round amounts (0.1 BTC) → 1–2 bytes</td></tr>
+          <tr><th>Script compression</th><td>output script</td><td>P2PKH / P2SH / P2PK → 1-byte type code + 20 or 32 bytes</td></tr>
+          <tr><th>Result</th><td>whole set</td><td>smaller entries → more UTXOs in RAM cache (dbcache) → faster validation</td></tr>
+        </table>
+        <h3>What a decoded entry shows</h3>
+        <table class="kt">
+          <thead><tr><th>Field</th><th>Encoded as</th><th>In</th></tr></thead>
+          <tr><th>txid</th><td>32 bytes, byte order reversed</td><td>key</td></tr>
+          <tr><th>vout</th><td>VARINT</td><td>key</td></tr>
+          <tr><th>height</th><td>VARINT (&gt;&gt; 1)</td><td>value</td></tr>
+          <tr><th>coinbase</th><td>lowest bit of height field</td><td>value</td></tr>
+          <tr><th>amount</th><td>compressed VARINT, satoshis</td><td>value</td></tr>
+          <tr><th>type / address</th><td>compressed script</td><td>value</td></tr>
+        </table>
+      </div>
       <div class="card wide analyzer">
         <h3>Chainstate analyzer</h3>
         <div class="an-samples"><span class="an-lbl">Sample:</span><span id="an-chips"></span><button id="an-go" type="button" class="primary">▶ Decode</button></div>

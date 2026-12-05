@@ -276,3 +276,13 @@ h3 { font-size: 14px; margin: 0 0 10px; }
 .hero h1 { flex-direction: column; justify-content: center; gap: 12px; }
 .hero .lede { margin-left: auto; margin-right: auto; }
 .hero .updated { justify-content: center; }
+
+/* chainstate explainer tables */
+.cs-explain h3 { margin: 18px 0 8px; } .cs-explain h3:first-child { margin-top: 0; }
+.kt { width: 100%; border-collapse: collapse; font-size: 13px; }
+.kt th, .kt td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.kt thead th { font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.kt tbody th, .kt tr > th:first-child { font: 600 12.5px var(--mono); color: var(--brand); white-space: nowrap; }
+.kt thead th:first-child { color: var(--text-secondary); }
+.kt td { color: var(--text-primary); }
+@media (max-width: 860px) { .kt tbody th, .kt tr > th:first-child { white-space: normal; } }
