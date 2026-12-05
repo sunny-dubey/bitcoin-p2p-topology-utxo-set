@@ -454,3 +454,17 @@ h3 { font: 600 18px var(--serif); margin-bottom: 12px; }
 .card { padding: 14px 18px; }
 .cs, .maprow { gap: 12px; }
 .foot { margin-top: 40px; }
+
+/* ===== v6 terminal text: every face is IBM Plex Mono, no italics ===== */
+.viz-root { --serif: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+body { font-size: 14px; line-height: 1.6; }
+.viz-root, .viz-root * { font-style: normal !important; }
+.hero h1 { font-weight: 600; letter-spacing: -0.03em; font-size: clamp(24px, 3.2vw, 36px); }
+.lede { font-size: 14.5px; max-width: 760px; }
+.sec > h2 { font-size: 22px; letter-spacing: -0.02em; }
+h3 { font-size: 15px; }
+.tile .label, .src, .caption, .kt thead th, .an-inputs label, .badge, .foot { font-size: 12.5px; }
+.lead, .frow .fn, .kt, .bar, .pair, .toplocs, .res { font-size: 13.5px; }
+.legend, .glegend { font-size: 12.5px; }
+.gossip-controls button, #an-go, .simbar button { font-size: 13.5px; }
+.kt thead th { text-transform: lowercase; }
