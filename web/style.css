@@ -596,3 +596,19 @@ h3 { margin-bottom: 8px; }
 :root[data-theme="light"] .s-code { --c: #9c4a00; } :root[data-theme="light"] .s-type { --c: #5442b8; }
 :root[data-theme="light"] .s-script { --c: #a81f58; } :root[data-theme="light"] .s-pre { --c: #57514a; }
 :root[data-theme="light"] .s-raw { --c: #7a746a; }
+
+/* ===== v11: light mode legibility: heavier mono weight, darker strokes, no tiny text ===== */
+:root[data-theme="light"] .viz-root { --text-primary: #0b0a09; --text-secondary: #3f3a33; font-weight: 500; -webkit-font-smoothing: auto; }
+:root[data-theme="light"] .viz-root h1, :root[data-theme="light"] .viz-root h2, :root[data-theme="light"] .viz-root h3,
+:root[data-theme="light"] .tile .value, :root[data-theme="light"] .toplocs li b { font-weight: 700; }
+:root[data-theme="light"] .lede, :root[data-theme="light"] .lead { color: #1f1c18; }
+:root[data-theme="light"] .src, :root[data-theme="light"] .caption, :root[data-theme="light"] .updated,
+:root[data-theme="light"] .legend, :root[data-theme="light"] .glegend, :root[data-theme="light"] .kt thead th { font-size: 13px; }
+:root[data-theme="light"] .pair .t .v, :root[data-theme="light"] .chart .axis text { font-size: 12px; font-weight: 500; }
+:root[data-theme="light"] #sim .edge { stroke: rgba(11,10,9,.22); }
+:root[data-theme="light"] #sim .simnode { stroke: #5f594f; stroke-width: 1.3; }
+:root[data-theme="light"] #sim .simlabel { font-weight: 700; }
+:root[data-theme="light"] #hop .hoptype, :root[data-theme="light"] #hop .hoplbl { font-weight: 600; }
+:root[data-theme="light"] #hop .lifeline { stroke: #8f897d; }
+:root[data-theme="light"] .card, :root[data-theme="light"] .tiles { border-color: #c9c3b6; }
+:root[data-theme="light"] .kt th, :root[data-theme="light"] .kt td, :root[data-theme="light"] .frow { border-bottom-color: #d6d0c4; }
