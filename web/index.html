@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07070a">
   <title>Reachable Bitcoin Nodes Map</title>
   <meta name="description" content="Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.">
   <link rel="stylesheet" href="style.css?v=dev">
@@ -11,8 +13,9 @@
 <div class="viz-root">
 
   <header class="hero">
-    <h1>Reachable Bitcoin Nodes Map</h1>
+    <h1><span class="btc" aria-hidden="true">₿</span>Reachable Bitcoin Nodes Map</h1>
     <p class="lede">Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.</p>
+    <p class="updated" id="updated">Nodes: updated every hour · Chainstate: fixed snapshot at block 978,770 (4 Dec 2026)</p>
     <div class="tiles">
       <div class="tile"><span class="label">Reachable nodes</span><span class="value" id="t-nodes">–</span></div>
       <div class="tile"><span class="label">Unspent outputs</span><span class="value" id="t-utxos">–</span></div>
@@ -77,7 +80,6 @@
     <a href="https://bitcoincore.org">Bitcoin Core</a>
     <a href="https://developer.bitcoin.org/reference/p2p_networking.html">P2P protocol reference</a>
     <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Esplora API</a>
-    <a href="https://github.com/in3rsha/bitcoin-utxo-dump">bitcoin-utxo-dump</a>
     <a href="https://db-ip.com">IP geolocation by DB-IP</a>
     <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map">GitHub repo</a>
   </footer>

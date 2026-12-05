@@ -57,7 +57,8 @@ def main() -> int:
     heights = sq.execute(
         "SELECT height, CAST(strftime('%Y', time, 'unixepoch') AS INTEGER) FROM blocks WHERE in_main=1"
     ).fetchall()
-    tip = sq.execute("SELECT MAX(height) FROM blocks WHERE in_main=1").fetchone()[0]
+    tip, tip_time = sq.execute(
+        "SELECT height, time FROM blocks WHERE in_main=1 ORDER BY height DESC LIMIT 1").fetchone()
     sq.close()
 
     con = duckdb.connect()
@@ -93,6 +94,7 @@ def main() -> int:
         "generated_at": int(time.time()),
         "source": "Bitcoin Core chainstate (LevelDB), exported with bitcoin-utxo-dump, block dates from blocks/index",
         "tip_height": max(tip, max_h),
+        "tip_time": tip_time,
         "utxos": total_n,
         "btc": total_sat / 1e8,
         "unmatched_heights": unmatched,

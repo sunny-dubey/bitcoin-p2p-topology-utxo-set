@@ -18,6 +18,23 @@ function showTip(evt, html) {
 }
 const hideTip = () => { tip.hidden = true; };
 
+/* ---------- update line ---------- */
+const upd = { snap: null, cs: "Chainstate: fixed snapshot at block 978,770 (4 Dec 2026)" };
+function renderUpdated() {
+  const el = $("updated");
+  if (!upd.snap) return;
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - upd.snap) / 60));
+  const ago = mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)} h ${mins % 60} min ago`;
+  const hhmm = new Date(upd.snap * 1000).toISOString().slice(11, 16);
+  const late = mins > 120;
+  el.classList.toggle("late", late);
+  el.innerHTML = `<span class="live" aria-hidden="true"></span>` +
+    (late ? `<span>⚠ Nodes: update delayed · last snapshot ${hhmm} UTC (${ago})</span>`
+          : `<span>Nodes: updated every hour · snapshot ${hhmm} UTC (${ago})</span>`) +
+    `<span>·</span><span>${upd.cs}</span>`;
+}
+setInterval(renderUpdated, 30000);
+
 /* ---------- 1. map with combined bubbles ---------- */
 async function drawMap(nodes) {
   const el = $("mapviz");
@@ -76,6 +93,7 @@ async function drawMap(nodes) {
 
 function renderNodes(n) {
   $("t-nodes").textContent = fmt.int(n.total);
+  upd.snap = n.snapshot_ts; renderUpdated();
   $("toplocs").innerHTML = n.points.slice(0, 10).map(([, , c, city, cc]) =>
     `<li><span>${city || "Unknown"}${cc ? `, ${cc}` : ""}</span><b>${fmt.int(c)}</b></li>`).join("");
 
@@ -215,6 +233,10 @@ function columns(el, data) {   // data: [{year, n, btc}]
 
 function renderChainstate(c) {
   $("t-utxos").textContent = fmt.int(c.utxos);
+  if (c.tip_time) {
+    const d = new Date(c.tip_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    upd.cs = `Chainstate: fixed snapshot at block ${fmt.int(c.tip_height)} (${d})`; renderUpdated();
+  }
   $("t-btc").textContent = fmt.int(Math.round(c.btc));
   $("cs-lead").textContent = `Every unspent output at block ${fmt.int(c.tip_height)}: ${fmt.int(c.utxos)} outputs, ${fmt.int(Math.round(c.btc))} BTC.`;
 

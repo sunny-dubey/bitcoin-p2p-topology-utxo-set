@@ -3,183 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UTXO decoder lab: read a coin out of Bitcoin Core's chainstate, byte by byte</title>
-  <meta name="description" content="An interactive lesson: decode a Bitcoin Core chainstate record (one unspent coin) step by step: key layout, XOR obfuscation, VARINTs, amount compression, compressed scripts and addresses.">
+  <title>UTXO decoder</title>
+  <meta name="description" content="One Bitcoin Core chainstate record, decoded and coloured by field.">
   <link rel="stylesheet" href="style.css?v=dev">
   <link rel="stylesheet" href="utxo.css?v=dev">
 </head>
 <body>
 <div class="viz-root">
 
-  <nav class="chapters" aria-label="Sections">
-    <a href="index.html" class="home">← Reachable Bitcoin Nodes Map</a>
-    <a href="#lab">1 · Decode</a>
-    <a href="#build">2 · Build a coin</a>
-    <a href="#varint">3 · VARINT</a>
-    <a href="#amounts">4 · Amounts</a>
-    <a href="#quiz">5 · Quiz</a>
-  </nav>
-
-  <header class="hero small" id="top">
-    <p class="kicker">Interactive lesson · UTXO decoder</p>
-    <h1>Every bitcoin that exists is a row in a database.<br>Let's read one, byte by byte.</h1>
-    <p class="lede">
-      A Bitcoin node keeps a list of every coin that hasn't been spent yet: the
-      <span class="term" data-def="Unspent Transaction Output. Bitcoin has no account balances. It has coins (outputs of earlier transactions) that are either spent or unspent. Your 'balance' is the sum of the unspent coins your keys can spend.">UTXO set</span>.
-      Bitcoin Core stores it in a folder called <code>chainstate/</code>, a
-      <span class="term" data-def="Google's embedded key-value store. Keys are kept sorted, the data lives on disk, and only one program can open it at a time.">LevelDB</span>
-      database with about 170 million records. Each record is a key and a value packed into a few dozen bytes.
-      Below you'll unpack one by hand: what every byte means, and the tricks Bitcoin Core uses to keep 170 million coins small.
-    </p>
+  <header class="uhead">
+    <a href="index.html" class="back">← Reachable Bitcoin Nodes Map</a>
+    <h1>UTXO decoder</h1>
+    <p class="sub">One record from Bitcoin Core's <code>chainstate</code> LevelDB, decoded byte by byte.</p>
   </header>
 
-  <!-- ============ 1 LAB ============ -->
-  <section class="chapter lab" id="lab">
-    <p class="num">1</p>
-    <h2>Decode a coin</h2>
-    <div class="prose">
-      <p>Pick a coin, then press <b>Next</b> (or the → key) to decode it one field at a time. Hover any byte to see what it is,
-        or click it to jump to the step that explains it. You can also edit the hex and watch the result change.</p>
-    </div>
+  <div class="chips" id="presets" role="group" aria-label="Example coins"></div>
 
-    <div class="card">
-      <div class="chips" id="presets" role="group" aria-label="Example coins"></div>
-      <div class="inputs">
-        <div class="field">
-          <label for="in-key">Key (hex)</label>
-          <textarea id="in-key" rows="3" spellcheck="false"></textarea>
-          <span class="hint">You can also paste the output of <code>decode_chainstate.py --raw</code> here.</span>
-        </div>
-        <div class="field">
-          <label for="in-val">Value as stored on disk (hex)</label>
-          <textarea id="in-val" rows="3" spellcheck="false"></textarea>
-        </div>
-        <div class="field">
-          <label for="in-obf">Obfuscation key (hex)</label>
-          <input id="in-obf" type="text" spellcheck="false">
-          <span class="hint">8 bytes, stored once per database. Leave empty if none.</span>
-        </div>
-      </div>
-      <p class="err" id="lab-err" role="alert"></p>
+  <div class="card rec" id="rec">
+    <div class="rowlbl">Key <span id="k-len"></span></div>
+    <div class="groups" id="g-key"></div>
+    <div class="rowlbl">Value, stored <span id="v-len"></span><span class="xor" id="xor"></span></div>
+    <div class="groups raw" id="g-raw"></div>
+    <div class="rowlbl">Value, after XOR</div>
+    <div class="groups" id="g-val"></div>
+    <div class="sizebar" id="sizebar" aria-label="Bytes per field"></div>
+  </div>
 
-      <div class="strip" id="strip" aria-label="The record's bytes, coloured by field"></div>
-      <div class="legend" id="legend"></div>
+  <div class="cards" id="cards"></div>
 
-      <div class="stepper">
-        <div>
-          <div class="stepnav">
-            <button class="btn" id="prev" type="button">← Back</button>
-            <div class="dots" id="dots" role="tablist" aria-label="Steps"></div>
-            <button class="btn primary" id="next" type="button">Next →</button>
-          </div>
-          <div class="steppanel" id="panel" aria-live="polite"></div>
-        </div>
-        <aside class="result" aria-label="Decoded coin">
-          <h3>What we've decoded so far</h3>
-          <dl id="result"></dl>
-          <p class="note" id="result-note"></p>
-        </aside>
-      </div>
+  <details class="card paste">
+    <summary>Decode your own record</summary>
+    <div class="inputs">
+      <label>Key (hex)<textarea id="in-key" rows="2" spellcheck="false"></textarea></label>
+      <label>Value (hex)<textarea id="in-val" rows="2" spellcheck="false"></textarea></label>
+      <label>Obfuscation key (hex)<input id="in-obf" type="text" spellcheck="false"></label>
     </div>
-  </section>
-
-  <!-- ============ 2 BUILD ============ -->
-  <section class="chapter build" id="build">
-    <p class="num">2</p>
-    <h2>Now go the other way: build your own record</h2>
-    <div class="prose">
-      <p>Describe a coin and see the exact bytes Bitcoin Core would write to disk. Paste any mainnet address
-        (<code>1…</code>, <code>3…</code>, <code>bc1q…</code>, <code>bc1p…</code>) or a raw public key. Then send it to the decoder above to check the round trip.</p>
-    </div>
-    <div class="card">
-      <div class="grid">
-        <div class="field wide">
-          <label for="b-txid">Transaction ID (txid)</label>
-          <input id="b-txid" type="text" spellcheck="false">
-        </div>
-        <div class="field">
-          <label for="b-vout">Output number (vout)</label>
-          <input id="b-vout" type="number" min="0" step="1" value="0">
-        </div>
-        <div class="field">
-          <label for="b-height">Block height</label>
-          <input id="b-height" type="number" min="0" step="1" value="840000">
-        </div>
-        <div class="field">
-          <label for="b-amount">Amount (BTC)</label>
-          <input id="b-amount" type="text" value="0.5" spellcheck="false">
-        </div>
-        <label class="check"><input id="b-cb" type="checkbox"> Coinbase (a miner's reward)</label>
-        <div class="field wide">
-          <label for="b-obf">Obfuscation key (hex)</label>
-          <input id="b-obf" type="text" spellcheck="false">
-        </div>
-        <div class="field full">
-          <label for="b-addr">Address or public key</label>
-          <input id="b-addr" type="text" spellcheck="false" value="bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4">
-        </div>
-      </div>
-      <p class="err" id="b-err" role="alert"></p>
-      <div class="out" id="b-out"></div>
-    </div>
-  </section>
-
-  <!-- ============ 3 VARINT ============ -->
-  <section class="chapter" id="varint">
-    <p class="num">3</p>
-    <h2>VARINT: small numbers get small bytes</h2>
-    <div class="prose">
-      <p>Most numbers in a coin record are small: output number 0, a height under a million. Storing each one in a fixed
-        8 bytes would waste most of them. Bitcoin Core's VARINT uses 7 bits of each byte for the number and the top bit as a
-        flag that says "another byte follows". Type a number and watch it pack.</p>
-    </div>
-    <div class="card play">
-      <div class="field">
-        <label for="v-in">Number</label>
-        <input id="v-in" type="number" min="0" step="1" value="300">
-        <input id="v-range" type="range" min="0" max="2097151" value="300" aria-label="Number slider">
-        <div class="chips" id="v-chips"></div>
-      </div>
-      <div id="v-out"></div>
-    </div>
-  </section>
-
-  <!-- ============ 4 AMOUNTS ============ -->
-  <section class="chapter" id="amounts">
-    <p class="num">4</p>
-    <h2>Amount compression: round numbers almost disappear</h2>
-    <div class="prose">
-      <p>People send round amounts: 0.1 BTC, 50 BTC, 10,000 sats. In satoshis those end in lots of zeros. Before writing an
-        amount, Bitcoin Core counts the trailing zeros, strips them, and folds the result into one smaller number, which is then
-        stored as a VARINT. Try a few amounts.</p>
-    </div>
-    <div class="card play">
-      <div class="field">
-        <label for="a-in">Amount (BTC)</label>
-        <input id="a-in" type="text" value="0.1" spellcheck="false">
-        <div class="chips" id="a-chips"></div>
-      </div>
-      <div id="a-out"></div>
-    </div>
-  </section>
-
-  <!-- ============ 5 QUIZ ============ -->
-  <section class="chapter" id="quiz">
-    <p class="num">5</p>
-    <h2>Check yourself</h2>
-    <div class="card"><div class="quiz" id="quizbox"></div><p class="score" id="score"></p></div>
-  </section>
-
-  <footer class="foot">
-    <p>Everything runs in your browser: no data leaves the page. The decoding logic is a line-by-line port of
-      <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map/blob/main/decoder/decode_chainstate.py"><code>decoder/decode_chainstate.py</code></a>,
-      which follows Bitcoin Core's <code>coins.cpp</code>, <code>compressor.cpp</code> and <code>serialize.h</code>.
-      Examples marked <b>real</b> are coins in the actual UTXO set. The ones marked <b>sample</b> use the real format with an invented txid.</p>
-  </footer>
+    <p class="hint">Output of <code>decoder/decode_chainstate.py --raw</code> can be pasted into the key box.</p>
+  </details>
+  <p class="err" id="err" role="alert"></p>
 
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 </div>
-
 <script src="utxo-codec.js?v=dev"></script>
 <script src="utxo.js?v=dev"></script>
 </body>
