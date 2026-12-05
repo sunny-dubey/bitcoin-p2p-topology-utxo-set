@@ -113,44 +113,53 @@ function renderNodes(n) {
   const net = n.networks;
   const s = n.services || {};
   set("t-nodes", fmt.int(total));
-  set("h-nodes", `~${fmt.int(Math.round(total / 1000) * 1000)}`);
+  const when = new Date(n.snapshot_ts * 1000).toUTCString().slice(5, 22) + " UTC";
+  set("hero-what", `<b>What is plotted:</b> the <b>${fmt.int(total)}</b> nodes that accepted an incoming TCP connection from the
+    <a href="https://bitnodes.io">Bitnodes</a> crawler and completed the Bitcoin protocol handshake (<code>version</code> /
+    <code>verack</code>) in the snapshot of ${when}. The <b>${fmt.int(mapped)}</b> with a public IPv4 or IPv6 address are placed
+    at the city an offline IP-geolocation database (DB-IP Lite) gives for that address. The other <b>${fmt.int(hidden)}</b> are
+    reachable only through Tor or I2P, which don't expose an IP address, so they're counted but not placed.`);
   set("map-meta", `Snapshot ${new Date(n.snapshot_ts * 1000).toUTCString().slice(5, 22)} UTC · ${fmt.int(mapped)} nodes at ${fmt.int(n.points.length)} places`);
 
   // ch1: full vs pruned
-  bars($("services"), [["Full history, since 2009", s.full || 0], ["Pruned, recent blocks only", s.pruned || 0]], { total });
-  set("tk-services", `<b>${fmt.pct((s.full || 0) / total)}</b> of reachable nodes keep the entire history and can help a brand-new
-    node sync from block 0. That's the network's backup: as long as some do, nobody depends on a single archive.`);
+  bars($("services"), [["All blocks (NODE_NETWORK)", s.full || 0], ["Last 288 blocks (LIMITED)", s.pruned || 0]], { total });
+  set("tk-services", `<b>${fmt.int(s.full || 0)}</b> reachable nodes (${fmt.pct((s.full || 0) / total)}) can serve every block from
+    block 0, so a new node can download the full chain from any of them. A new node never needs one particular source.`);
 
   // ch2: map lede + panels
   const anon = (net.tor || 0) + (net.i2p || 0);
-  set("map-lede", `Of <b>${fmt.int(total)}</b> reachable nodes, <b>${fmt.int(anon)} (${fmt.pct(anon / total)})</b> connect only through
-    <span class="term" data-def="Tor and I2P are anonymity networks. A node using them is reachable by a hidden address (like xyz.onion) instead of a public IP, so nobody, this map included, can tell where it is.">Tor or I2P</span>,
-    which hide where they are. They're part of the network, but they can't appear on any map. The <b>${fmt.int(mapped)}</b>
-    with a public IP address are drawn below, and they bunch up in a handful of places.`);
+  set("map-lede", `<b>${fmt.int(anon)}</b> of the ${fmt.int(total)} reachable nodes (${fmt.pct(anon / total)}) are reachable only at a
+    <span class="term" data-def="Tor (.onion) and I2P (.i2p) addresses are derived from a public key and route traffic through relays. They reveal no IP address, so they can't be geolocated.">Tor or I2P address</span>,
+    so their location is unknown to anyone, this map included. The map shows the remaining <b>${fmt.int(mapped)}</b> nodes with a
+    public IP, grouped into ${fmt.int(n.points.length)} locations. The labelled clusters are the locations with the most nodes.`);
   rebindTerms($("map-lede"));
 
-  const netNames = { tor: "Tor (hidden)", i2p: "I2P (hidden)", ipv4: "Public IPv4", ipv6: "Public IPv6", other: "Other" };
+  const netNames = { tor: "Tor (.onion)", i2p: "I2P (.i2p)", ipv4: "IPv4", ipv6: "IPv6", other: "Other" };
   bars($("networks"), Object.entries(net).map(([k, v]) => [netNames[k] || k, v]), { total });
-  set("tk-networks", `Hiding a node's IP is a privacy choice. It means anyone watching the network can't link the node to its owner's home or ISP.`);
+  set("tk-networks", `A node on Tor or I2P can't be linked to an IP address. So an observer can't connect it to the operator's ISP
+    account or physical location, and can't see which IP a transaction first came from.`);
 
   bars($("countries"), n.countries.slice(0, 8), { accent: true, total: mapped });
   const [c1, c2] = n.countries;
-  set("tk-countries", `<b>${c1[0]}</b> and <b>${c2[0]}</b> alone host <b>${fmt.pct((c1[1] + c2[1]) / mapped)}</b> of the nodes we can locate.`);
+  set("tk-countries", `<b>${c1[0]}</b> and <b>${c2[0]}</b> account for <b>${fmt.pct((c1[1] + c2[1]) / mapped)}</b> of nodes with a
+    public IP. Tor and I2P nodes are excluded, so the true country split of all reachable nodes is unknown.`);
 
   bars($("orgs"), n.orgs.slice(0, 8), { total: mapped });
   const top3 = d3.sum(n.orgs.slice(0, 3), (o) => o[1]);
-  set("tk-orgs", `The top three hosting networks run <b>${fmt.pct(top3 / mapped)}</b> of locatable nodes. <b>${n.orgs[0][0]}</b>
-    alone runs ${fmt.int(n.orgs[0][1])}. Rented servers are cheap and always on, but if a big provider banned Bitcoin
-    nodes, a noticeable slice of the visible network would go dark at once. Home ISPs like Comcast or Verizon in this
-    list mean people running nodes from home.`);
+  set("tk-orgs", `Grouped by the
+    <span class="term" data-def="Autonomous System: a block of IP addresses announced to the internet by one operator, such as a hosting company or ISP.">autonomous system (AS)</span>
+    that announces each IP. The top three operators hold <b>${fmt.pct(top3 / mapped)}</b> of nodes with a public IP, and
+    <b>${n.orgs[0][0]}</b> alone holds ${fmt.int(n.orgs[0][1])}. Hosting companies (Hetzner, OVH, Amazon) mean rented servers.
+    Consumer ISPs (Comcast, Verizon, Charter) mean nodes on home connections that are reachable.`);
 
   // ch7: software
   bars($("clients"), n.clients.slice(0, 8), { total });
   const latest = n.clients.find(([c]) => c.startsWith("Bitcoin Core"));
   const knots = n.clients.find(([c]) => c === "Bitcoin Knots");
-  set("tk-clients", `The most common single version is <b>${latest[0]}</b>, but it's only <b>${fmt.pct(latest[1] / total)}</b> of nodes.
-    The rest choose older versions or other software${knots ? `, like <b>Bitcoin Knots</b> (${fmt.pct(knots[1] / total)}),
-    a variant of Bitcoin Core with stricter default rules about which transactions it passes on` : ""}. All of them still agree on what a valid block is.`);
+  set("tk-clients", `The most common major version, <b>${latest[0]}</b>, runs on <b>${fmt.pct(latest[1] / total)}</b> of reachable nodes.
+    ${knots ? `<b>Bitcoin Knots</b> (${fmt.pct(knots[1] / total)}) is a fork of Bitcoin Core with stricter default relay policy,
+    meaning it refuses to relay some transactions that Core relays. Relay policy is local to each node; consensus rules decide
+    which blocks are valid, and these clients enforce the same consensus rules.` : ""}`);
 }
 
 function rebindTerms(root) {
@@ -196,10 +205,10 @@ function makeSim() {
   const nSel = svg.append("g").selectAll("circle").data(nodes).join("circle")
     .attr("class", (p) => "simnode" + (p === you ? " you" : "")).attr("cx", (p) => p.x).attr("cy", (p) => p.y)
     .attr("r", (p) => (p === you ? 9 : 6));
-  svg.append("text").attr("class", "simlabel").attr("x", you.x).attr("y", you.y - 16).attr("text-anchor", "middle").text("your node");
+  svg.append("text").attr("class", "simlabel").attr("x", you.x).attr("y", you.y - 16).attr("text-anchor", "middle").text("observed node");
   const wallet = svg.append("g").style("opacity", 0);
   wallet.append("circle").attr("class", "wallet").attr("r", 7);
-  wallet.append("text").attr("class", "simlabel").attr("y", -14).attr("text-anchor", "middle").text("wallet");
+  wallet.append("text").attr("class", "simlabel").attr("y", -14).attr("text-anchor", "middle").text("origin");
 
   let running = false;
   return function broadcast() {
@@ -229,7 +238,7 @@ function makeSim() {
     eSel.classed("hot", false);
     packets.selectAll("*").remove();
     wallet.attr("transform", `translate(${origin.x - 26},${origin.y - 22})`).style("opacity", 1);
-    set("sim-out", "Spreading… each node checks the transaction, then tells its neighbours.");
+    set("sim-out", "Propagating: each node validates the transaction, then announces it to its other peers.");
 
     for (const p of nodes) {
       if (p === origin) continue;
@@ -244,9 +253,9 @@ function makeSim() {
           eSel.filter((x) => x === e).classed("hot", true);
           if (p === you) {
             nSel.filter((q) => q === deliverer).classed("first", true);
-            set("sim-out", `<b>Your node got it after ${t.get(you).toFixed(2)} s</b>, from the neighbour now outlined. It was
-              <b>${hops} hops</b> from the wallet, but your node can't know that. All it sees is "my neighbour sent me this".
-              That's why the real map can't show where transactions come from.`);
+            set("sim-out", `<b>The observed node received it after ${t.get(you).toFixed(2)} s</b> (simulated), on the connection to
+              the peer now outlined with a dashed ring. The origin was <b>${hops} hops</b> away, but nothing in the data received
+              says so. The only origin information available is that one connection.`);
           }
         });
     }
@@ -300,21 +309,23 @@ function renderHistory(h) {
   const short = { "1st halving": "H1", "2nd halving": "H2", "3rd halving": "H3", "4th halving": "H4",
                   "SegWit activates": "SegWit", "Taproot activates": "Taproot" };
   const events = h.events.filter((e) => short[e.label]).map((e) => ({ date: new Date(e.day + "T00:00:00Z"), short: short[e.label] }));
-  set("hist-lede", `These charts come from the block index my own node left on my disk, a LevelDB database with one record for each of the
-    <b>${fmt.int(h.tip.height + 1)}</b> blocks ever mined. I decoded it record by record (how is in the README). Adding them up gives
-    <b>${fmt.int(h.total_tx)}</b> transactions since January 2009.`);
+  set("hist-lede", `Source: <code>blocks/index</code>, the LevelDB database in which Bitcoin Core stores one record per block header.
+    It holds height, timestamp, target, nonce and transaction count. Pruning deletes block files but keeps these records, so my
+    pruned node still had all <b>${fmt.int(h.tip.height + 1)}</b> of them (blocks 0 to ${fmt.int(h.tip.height)}). Adding up the
+    transaction counts gives <b>${fmt.int(h.total_tx)}</b>, the same total Bitcoin Core wrote to its log. The decoder is in the repository.`);
 
   // takeaways
   const avg = (arr, from, to) => d3.mean(arr.slice(from, to).filter((v) => v > 0));
   const n = h.days.length;
   const i2016 = h.days.findIndex((d) => d >= "2016-01-01");
   const hashNow = avg(h.hashrate, n - 30, n), hash2016 = avg(h.hashrate, i2016, i2016 + 30);
-  set("tk-hash", `About <b>${d3.format(".3~s")(hashNow * 1e-18)} EH/s</b> today, meaning roughly ${d3.format(".2~s")(hashNow).replace("G", "B")} guesses
-    every second, worldwide. That's <b>${fmt.int(Math.round(hashNow / hash2016))}×</b> more than in early 2016. To rewrite history, an attacker
-    would have to out-guess all of it.`);
+  set("tk-hash", `30-day average: about <b>${d3.format(".3~g")(hashNow * 1e-18)} EH/s</b>, roughly <b>${fmt.int(Math.round(hashNow / hash2016))}×</b>
+    the January 2016 average. Replacing confirmed blocks requires building a competing chain with more cumulative work than this
+    one, which means sustaining more hashrate than all other miners combined.`);
   const txNow = avg(h.tx, n - 30, n), peakI = d3.maxIndex(h.tx);
-  set("tk-tx", `About <b>${fmt.int(Math.round(txNow))}</b> transactions a day lately. The busiest day was <b>${h.days[peakI]}</b> with
-    ${fmt.int(h.tx[peakI])}. Daily volume is capped by block space, which is why fees rise when demand spikes (chapter 4).`);
+  set("tk-tx", `30-day average: <b>${fmt.int(Math.round(txNow))}</b> transactions per day. Highest single UTC day:
+    <b>${h.days[peakI]}</b>, ${fmt.int(h.tx[peakI])} transactions. Transactions per day is bounded by ~144 blocks × the
+    4,000,000 weight-unit limit, so when demand exceeds that, fee rates rise (section 4).`);
 
   const draw = () => {
     for (const id of ["c-tx", "c-hash", "c-blocks"]) $(id).innerHTML = "";
@@ -380,11 +391,8 @@ function tickAge() {
   set("t-age", fmt.age(s));
   set("b-age", `${fmt.age(s)} <small>since block #${fmt.int(lastTip)}</small>`);
   const pLonger = Math.exp(-m / 10);  // block arrivals ≈ Poisson process, mean 10 min
-  set("tk-age", m < 10
-    ? `Still under the 10-minute average. Even so, there's a <b>${fmt.pct(1 - Math.exp(-1))}</b> chance any given block
-       takes longer than 10 minutes, and that never changes.`
-    : `Feels overdue, but it isn't. A wait at least this long happens on <b>${d3.format(".0%")(pLonger)}</b> of blocks,
-       and the expected wait from <i>now</i> is still about 10 minutes.`);
+  set("tk-age", `P(an interval lasts at least this long) = e<sup>−${m.toFixed(1)}/10</sup> = <b>${d3.format(".0%")(pLonger)}</b>.
+    Expected time from now to the next block: still ~10 minutes, whatever has already elapsed.`);
 }
 
 const FEE_BANDS = [[0, 1], [1, 2], [2, 3], [3, 5], [5, 10], [10, 20], [20, 50], [50, Infinity]];
@@ -410,15 +418,15 @@ async function refreshMempool() {
 
   const parts = [];
   if (under1 / mp.vsize > 0.5)
-    parts.push(`<b>${fmt.pct(under1 / mp.vsize)}</b> of the waiting volume bids under 1 sat/vB. Those senders chose to be cheap
-      over fast, and they may wait for days, or until fees drop.`);
+    parts.push(`<b>${fmt.pct(under1 / mp.vsize)}</b> of unconfirmed volume pays below 1 sat/vB. Those transactions are confirmed
+      only when higher-fee demand stays under one block's capacity long enough for miners to reach them.`);
   if (cutoff !== null && est > cutoff * 1.5)
-    parts.push(`The queue says a bid of about <b>${cutoff.toFixed(1)} sat/vB</b> would make the next block, but the estimator
-      suggests <b>${est.toFixed(1)}</b>. Estimators are cautious: they look at recent blocks and new arrivals, not just this
-      snapshot, and nobody knows what will arrive before the next block is found.`);
+    parts.push(`The current mempool puts the next-block minimum at <b>${cutoff.toFixed(1)} sat/vB</b>, but Blockstream's estimate is
+      <b>${est.toFixed(1)} sat/vB</b>. The gap is expected: the estimate is computed from fee rates confirmed in recent blocks,
+      not from this snapshot, and transactions arriving before the next block is found will compete for the same space.`);
   else if (cutoff !== null)
-    parts.push(`A bid of about <b>${cutoff.toFixed(1)} sat/vB</b> gets into the next block right now. Bid less and you join the queue.`);
-  if (!parts.length) parts.push("Everything waiting would fit in the next block: a quiet moment, and the cheapest time to send.");
+    parts.push(`From the current mempool, the next block's minimum fee rate is about <b>${cutoff.toFixed(1)} sat/vB</b>.`);
+  if (!parts.length) parts.push("All unconfirmed transactions fit within one block (1,000,000 vB), so any transaction meeting nodes' minimum relay fee would be included.");
   set("tk-mempool", parts.join(" "));
 }
 

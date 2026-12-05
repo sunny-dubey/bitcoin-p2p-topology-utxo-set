@@ -68,7 +68,7 @@ small { font-size: .78em; color: var(--text-secondary); font-weight: 400; }
 /* ---------- chapters ---------- */
 .chapter { max-width: 1100px; margin: 0 auto; padding: 56px 0 8px; border-top: 1px solid var(--border); position: relative; }
 .chapter .num { font-size: 13px; font-weight: 700; color: var(--series-2); margin: 0 0 6px; }
-.chapter .num::before { content: "Chapter "; }
+.chapter .num::before { content: "Section "; }
 .chapter h2 { font-size: clamp(22px, 2.8vw, 30px); line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 14px; max-width: 860px; }
 .prose { max-width: 760px; font-size: 16.5px; }
 .prose p { margin: 0 0 18px; }
