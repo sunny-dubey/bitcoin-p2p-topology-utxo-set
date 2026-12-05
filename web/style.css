@@ -567,3 +567,32 @@ h3 { margin-bottom: 8px; }
 :root[data-theme="light"] .s-amt { --c: #0a7d1c; }
 :root[data-theme="light"] .s-pre { --c: #6f6a60; }
 :root[data-theme="light"] .s-raw { --c: #9a958b; }
+
+/* ===== v10: light-mode text contrast (orange text -> #9c4a00, ~6:1 on paper) ===== */
+:root[data-theme="light"] .viz-root { --text-primary: #121110; --text-secondary: #4f4a42; --ink-brand: #9c4a00; }
+:root[data-theme="light"] a,
+:root[data-theme="light"] .toplocs li::marker,
+:root[data-theme="light"] .frow .fm,
+:root[data-theme="light"] .kt tbody th, :root[data-theme="light"] .kt tr > th:first-child,
+:root[data-theme="light"] .xor, :root[data-theme="light"] .res .addr b,
+:root[data-theme="light"] .obslog li.final,
+:root[data-theme="light"] .foot a:hover, :root[data-theme="light"] .src a:hover,
+:root[data-theme="light"] .theme-btn:hover { color: var(--ink-brand); }
+:root[data-theme="light"] .src a { text-decoration-color: rgba(156, 74, 0, .55); }
+:root[data-theme="light"] .lede, :root[data-theme="light"] .lead { color: #2f2c27; }
+:root[data-theme="light"] .src, :root[data-theme="light"] .caption, :root[data-theme="light"] .updated,
+:root[data-theme="light"] .legend, :root[data-theme="light"] .glegend, :root[data-theme="light"] .tile .label,
+:root[data-theme="light"] .kt thead th, :root[data-theme="light"] .an-inputs label { color: var(--text-secondary); }
+:root[data-theme="light"] .pair .t .v, :root[data-theme="light"] .simstats, :root[data-theme="light"] .simout { color: var(--text-secondary); }
+:root[data-theme="light"] .chart .axis text { fill: var(--text-secondary); }
+:root[data-theme="light"] .chip { color: #2f2c27; }
+:root[data-theme="light"] .badge { color: var(--text-secondary); border-color: var(--highlight); }
+:root[data-theme="light"] #hop .hoptype { fill: var(--text-secondary); }
+:root[data-theme="light"] .obslog li { color: var(--text-secondary); }
+:root[data-theme="light"] .updated.late { color: #8a5300; }
+:root[data-theme="light"] .toggle span { background: #a9a397; }
+/* analyzer segment labels: darker steps of the same hues */
+:root[data-theme="light"] .s-txid { --c: #1f5fae; } :root[data-theme="light"] .s-vout { --c: #00735c; }
+:root[data-theme="light"] .s-code { --c: #9c4a00; } :root[data-theme="light"] .s-type { --c: #5442b8; }
+:root[data-theme="light"] .s-script { --c: #a81f58; } :root[data-theme="light"] .s-pre { --c: #57514a; }
+:root[data-theme="light"] .s-raw { --c: #7a746a; }
