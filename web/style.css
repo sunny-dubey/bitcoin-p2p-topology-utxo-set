@@ -224,3 +224,13 @@ h3 { font-size: 14px; margin: 0 0 10px; }
 .simstats { margin-left: auto; font: 12.5px var(--mono); color: var(--text-secondary); }
 .caption { font-size: 13px; color: var(--text-secondary); margin: 10px 0 0; }
 @media (max-width: 860px) { .gossip { grid-template-columns: 1fr; } .gossip-side { border-left: 0; padding-left: 0; margin-top: 12px; } .simstats { margin-left: 0; } }
+
+/* gossip message flow table */
+.flow { font: 13px var(--mono); margin: 4px 0 14px; max-width: 760px; display: flex; flex-direction: column; gap: 3px; }
+.frow { display: grid; grid-template-columns: 18px 90px 130px 1fr; gap: 12px; align-items: baseline; padding: 3px 0; border-bottom: 1px solid var(--grid); }
+.frow .fi { color: var(--text-secondary); }
+.frow .fd { color: var(--text-primary); }
+.frow .fm { color: var(--brand); font-weight: 600; }
+.frow .fn { color: var(--text-secondary); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; font-size: 13px; }
+.fip { margin-top: 8px; color: var(--text-secondary); }
+@media (max-width: 600px) { .frow { grid-template-columns: 18px 80px 1fr; } .frow .fn { grid-column: 2 / -1; } }

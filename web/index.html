@@ -46,7 +46,14 @@
 
   <section class="sec">
     <h2><span class="n">3</span>Gossip protocol</h2>
-    <p class="lead">A node announces a new transaction's hash (<code>inv</code>), peers request it (<code>getdata</code>), validate it, and repeat. The transaction carries no IP address.</p>
+    <div class="flow" role="table" aria-label="Transaction relay message flow">
+      <div class="frow" role="row"><span class="fi">1</span><span class="fd">A → B</span><span class="fm">inv(wtxid)</span><span class="fn">hash only</span></div>
+      <div class="frow" role="row"><span class="fi">2</span><span class="fd">B → A</span><span class="fm">getdata(wtxid)</span><span class="fn">only if B hasn't seen it</span></div>
+      <div class="frow" role="row"><span class="fi">3</span><span class="fd">A → B</span><span class="fm">tx</span><span class="fn">full transaction</span></div>
+      <div class="frow" role="row"><span class="fi">4</span><span class="fd">B</span><span class="fm">validate</span><span class="fn">consensus rules + relay policy; drop if it fails</span></div>
+      <div class="frow" role="row"><span class="fi">5</span><span class="fd">B → peers</span><span class="fm">inv(wtxid)</span><span class="fn">skips peers that already have it</span></div>
+      <div class="fip">Sender IP: not in tx · not in inv / getdata / tx · B knows only A's IP (TCP connection)</div>
+    </div>
     <div class="card gossip">
       <div class="gossip-main">
         <div class="cardhead">

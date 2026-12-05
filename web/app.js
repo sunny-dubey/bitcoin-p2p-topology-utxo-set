@@ -217,7 +217,7 @@ function initGossip() {
     const prog = g.append("line").attr("class", "prog").attr("x1", x1).attr("x2", x1).attr("y1", ROWS[i]).attr("y2", ROWS[i]);
     const head = g.append("path").attr("class", "head");
     g.append("text").attr("class", "hoptype").attr("x", (AX + BX) / 2).attr("y", ROWS[i] - 7).attr("text-anchor", "middle")
-      .text(type === "inv" ? "inv (txid)" : type === "tx" ? "tx (full data)" : "getdata");
+      .text(type === "inv" ? "inv(wtxid)" : type === "tx" ? "tx (full data)" : "getdata");
     return { type, x1, x2, y: ROWS[i], g, prog, head };
   });
 
