@@ -4,14 +4,14 @@ Where the Bitcoin nodes that accept incoming connections are, how they connect, 
 
 **Live:** https://sunny-dubey.github.io/bitcoin-p2p-topology-utxo-set/
 
-It started with one question: *what is this 19 GB folder on my Mac?*
+This project syncs a Bitcoin Core node on a MacBook, then decodes what the node stores on disk: the UTXO set, the block index, and the network it connected to.
 
 ---
 
 ## Contents
 
-1. [The 19 GB folder](#1-the-19-gb-folder)
-2. [Why my Mac wasn't a node that gives back](#2-why-my-mac-wasnt-a-node-that-gives-back)
+1. [The node run](#1-the-node-run)
+2. [Validating vs serving](#2-validating-vs-serving)
 3. [What LevelDB looks like inside, and why Bitcoin Core encodes it](#3-what-leveldb-looks-like-inside-and-why-bitcoin-core-encodes-it)
 4. [Decoding the chainstate](#4-decoding-the-chainstate)
 5. [Decoding the block index](#5-decoding-the-block-index)
@@ -25,9 +25,9 @@ It started with one question: *what is this 19 GB folder on my Mac?*
 
 ---
 
-## 1. The 19 GB folder
+## 1. The node run
 
-In late November 2026 I installed Bitcoin Core v32.1.0 on my MacBook. I didn't set out to run a permanent node, because a useful node has to stay on all the time. I wanted to find out two things: whether my machine had the compute and disk for it, and how Bitcoin Core downloads and verifies the chain.
+Bitcoin Core v32.1.0 was installed on a MacBook to measure two things: whether the machine has the compute and disk for a full node, and how Bitcoin Core downloads and verifies the chain. A permanent node was not the goal, since a useful node has to stay on all the time.
 
 | | |
 |---|---|
@@ -36,7 +36,7 @@ In late November 2026 I installed Bitcoin Core v32.1.0 on my MacBook. I didn't s
 | Stopped | 4 Dec 2026, 17:14 UTC, at block **978,770** |
 | Mode | pruned: keep only ~1.9 GB of recent blocks (`prune=1907`) |
 
-Then I deleted the app. The disk still had 19 GB in use, because deleting a macOS app doesn't delete its data folder:
+After the run, the app was removed and its 19 GB data directory was kept for decoding:
 
 ```
 ~/Library/Application Support/Bitcoin/      19 GB
@@ -47,15 +47,15 @@ Then I deleted the app. The disk still had 19 GB in use, because deleting a macO
 └── wallets/
 ```
 
-What was left was the node's working memory, in a binary format nothing on my Mac could open. This project is what came out of reading it.
+The directory holds the node's working state in LevelDB, in Bitcoin Core's own binary encoding. The sections below decode each part.
 
 ---
 
-## 2. Why my Mac wasn't a node that gives back
+## 2. Validating vs serving
 
-macOS can run a full node, and mine was one: it downloaded every block since 2009 and checked every signature and rule, trusting nobody. What it couldn't do was **serve** other nodes. The node's own `debug.log` shows why.
+A laptop can validate the whole chain; serving it to other nodes is a different job. `debug.log` shows what the run did:
 
-| Reason | Evidence | Why it matters |
+| Constraint | Evidence | Why it matters |
 |---|---|---|
 | **No one could connect in** | Listening on port 8333, yet in five days: 1,660 outgoing full-relay connections, 378 block-relay-only, **0 incoming** | A home router drops unsolicited incoming connections (NAT) unless the port is forwarded, and many ISPs use carrier-grade NAT, where forwarding is impossible. A node that only dials out takes from the network without serving it |
 | **Pruned** | `prune=1907` | The full chain is 700+ GB. A pruned node verifies everything once, then deletes old blocks, so it can't help a new node sync from 2009. It advertises itself as `NODE_NETWORK_LIMITED` |
@@ -118,7 +118,7 @@ Result: about 162 million entries stay small, so more of them fit in the RAM cac
 
 ## 4. Decoding the chainstate
 
-I scanned every key in the 17 GB folder. There are only three kinds:
+A full scan of the 17 GB folder finds only three kinds of key:
 
 | Key | Count | Meaning |
 |---|---|---|
@@ -169,7 +169,7 @@ value = VARINT version | VARINT height | VARINT status | VARINT n_tx
         80-byte block header: version, prev_hash, merkle_root, time, bits, nonce
 ```
 
-[`decoder/decode_block_index.py`](decoder/decode_block_index.py) decodes all **978,771** entries in about 2.4 seconds, follows the `prev_hash` links from the tip back to genesis to find the main chain, and writes a SQLite database. To check it, I compared the results with known history:
+[`decoder/decode_block_index.py`](decoder/decode_block_index.py) decodes all **978,771** entries in about 2.4 seconds, follows the `prev_hash` links from the tip back to genesis to find the main chain, and writes a SQLite database. Checked against known history:
 
 | Height | Date (UTC) | Event |
 |---|---|---|
@@ -178,15 +178,15 @@ value = VARINT version | VARINT height | VARINT status | VARINT n_tx
 | 210,000 / 420,000 / 630,000 / 840,000 | 2012 / 2016 / 2020 / 2024 | Halvings |
 | 481,824 | 2017-08-24 | SegWit activates |
 | 709,632 | 2021-11-14 | Taproot activates |
-| 978,770 | 2026-12-04 | My node's last block, same hash as `debug.log` |
+| 978,770 | 2026-12-04 | The node's last block, same hash as `debug.log` |
 
-Adding up `n_tx` across the main chain gives **1,491,400,221 transactions**, exactly the `tx=` figure my node logged. The block dates also feed the "By year created" chart.
+Adding up `n_tx` across the main chain gives **1,491,400,221 transactions**, exactly the `tx=` figure the node logged. The block dates also feed the "By year created" chart.
 
 ---
 
 ## 6. A one-block puzzle
 
-The chainstate's `B` marker says the UTXO set is valid for block **978,770**. But when I looked for outputs created in 978,770, there were none. The newest outputs are from **978,769**.
+The chainstate's `B` marker says the UTXO set is valid for block **978,770**. But no output in the set was created in 978,770. The newest outputs are from **978,769**.
 
 | Check | Result |
 |---|---|
@@ -200,7 +200,7 @@ The likeliest cause: one early scan opened the live chainstate folder directly i
 
 ## 7. "Can it be real time?"
 
-I wanted a live map that tracks Bitcoin. That forced a precise question: **what can be tracked?**
+A live map that tracks Bitcoin raises a precise question first: **what can be tracked?**
 
 | Question | Answer |
 |---|---|
@@ -320,7 +320,7 @@ mkdir -p data && cp -c -R "$BTC/blocks/index" data/blockindex-copy && rm data/bl
 .venv/bin/python scripts/build_chainstate.py "$BTC/chainstate"   # clones it itself, ~1 min
 ```
 
-I did this on macOS, where Bitcoin Core's data directory is `~/Library/Application Support/Bitcoin`. Bitcoin Core keeps the same folder on Windows and Linux too, in its default data directory there.
+This was done on macOS, where Bitcoin Core's data directory is `~/Library/Application Support/Bitcoin`. Bitcoin Core keeps the same folder on Windows and Linux too, in its default data directory there.
 
 ### Repo layout
 
