@@ -437,3 +437,20 @@ h3 { font: 600 18px var(--serif); margin-bottom: 12px; }
 .tooltip { font-family: var(--serif); font-size: 14px; border-radius: 2px; background: #121211; }
 
 .foot { border-top: 3px double var(--highlight); font: italic 15px var(--serif); }
+
+/* ===== v5 compact: tighter hero and section rhythm ===== */
+.hero { padding: 36px 0 0; }
+.hero h1 { flex-direction: row; font-size: clamp(28px, 3.6vw, 40px); gap: 14px; margin-bottom: 8px; }
+.btc { width: 36px; height: 36px; font-size: 21px; }
+.lede { font-size: 16.5px; margin-bottom: 8px; }
+.updated { margin-bottom: 16px; }
+.tile { padding: 10px 14px; gap: 0; }
+.tile .label { font-size: 14px; }
+.tile .value { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.2; }
+.hero .src { margin-top: 8px; }
+.sec { padding-top: 36px; }
+.sec > h2 { font-size: 26px; padding-top: 20px; margin-bottom: 4px; }
+.lead { margin-bottom: 12px; }
+.card { padding: 14px 18px; }
+.cs, .maprow { gap: 12px; }
+.foot { margin-top: 40px; }
