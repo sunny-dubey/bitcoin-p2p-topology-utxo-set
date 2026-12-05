@@ -93,6 +93,16 @@
     <h2><span class="n">4</span>Chainstate visualizer</h2>
     <p class="lead" id="cs-lead">Every unspent output created up to block 978,769: 161,984,764 outputs, 20,120,926 BTC.</p>
     <div class="cs">
+      <div class="card wide analyzer">
+        <h3>Chainstate analyzer</h3>
+        <div class="an-samples"><span class="an-lbl">Sample:</span><span id="an-chips"></span><button id="an-go" type="button" class="primary">▶ Decode</button></div>
+        <div class="an-inputs">
+          <label><span>Key (hex)</span><input id="an-key" spellcheck="false" autocomplete="off"></label>
+          <label><span>Value (hex)</span><input id="an-val" spellcheck="false" autocomplete="off"></label>
+          <label class="an-obf"><span>obfuscation key</span><input id="an-obf" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div id="an-out" class="an-out"></div>
+      </div>
       <div class="card">
         <h3>By script type</h3>
         <div class="legend"><span class="sw s1"></span>% of outputs <span class="sw s2"></span>% of BTC</div>
@@ -135,16 +145,6 @@
           <tr><th>amount</th><td>compressed VARINT, satoshis</td><td>value</td></tr>
           <tr><th>type / address</th><td>compressed script</td><td>value</td></tr>
         </table>
-      </div>
-      <div class="card wide analyzer">
-        <h3>Chainstate analyzer</h3>
-        <div class="an-samples"><span class="an-lbl">Sample:</span><span id="an-chips"></span><button id="an-go" type="button" class="primary">▶ Decode</button></div>
-        <div class="an-inputs">
-          <label><span>Key (hex)</span><input id="an-key" spellcheck="false" autocomplete="off"></label>
-          <label><span>Value (hex)</span><input id="an-val" spellcheck="false" autocomplete="off"></label>
-          <label class="an-obf"><span>obfuscation key</span><input id="an-obf" spellcheck="false" autocomplete="off"></label>
-        </div>
-        <div id="an-out" class="an-out"></div>
       </div>
     </div>
     <p class="src">Source: the <code>chainstate</code> folder in Bitcoin Core's data directory: macOS <code>~/Library/Application Support/Bitcoin/chainstate</code> · Linux <code>~/.bitcoin/chainstate</code> · Windows <code>%LOCALAPPDATA%\Bitcoin\chainstate</code></p>
