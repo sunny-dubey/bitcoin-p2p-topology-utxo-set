@@ -15,7 +15,7 @@
   <header class="hero">
     <h1><span class="btc" aria-hidden="true">₿</span>Reachable Bitcoin Nodes Map</h1>
     <p class="lede">Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.</p>
-    <p class="updated" id="updated">Nodes: updated every hour · Chainstate: fixed snapshot at block 978,770 (4 Dec 2026)</p>
+    <p class="updated" id="updated">Nodes: updated every hour · Chainstate: fixed snapshot through block 978,769 (4 Dec 2026)</p>
     <div class="tiles">
       <div class="tile"><span class="label">Reachable nodes</span><span class="value" id="t-nodes">–</span></div>
       <div class="tile"><span class="label">Unspent outputs</span><span class="value" id="t-utxos">–</span></div>
@@ -25,12 +25,12 @@
   </header>
 
   <section class="sec">
-    <h2><span class="n">1</span>Busiest locations</h2>
+    <h2><span class="n">1</span>Node density by geo-IP</h2>
     <p class="lead">Nearby nodes are combined into one bubble showing their count. Zoom in to split them.</p>
     <div class="maprow">
       <div class="card"><div id="mapviz" role="img" aria-label="Map of reachable Bitcoin nodes, combined into bubbles by location"></div></div>
       <div class="card">
-        <h3>Top 10 locations</h3>
+        <h3>Top 10 geo-IP clusters</h3>
         <ol id="toplocs" class="toplocs"></ol>
       </div>
     </div>
@@ -91,7 +91,7 @@
 
   <section class="sec">
     <h2><span class="n">4</span>Chainstate visualizer</h2>
-    <p class="lead" id="cs-lead">Every unspent output at block 978,770: 161,984,764 outputs, 20,120,926 BTC.</p>
+    <p class="lead" id="cs-lead">Every unspent output created up to block 978,769: 161,984,764 outputs, 20,120,926 BTC.</p>
     <div class="cs">
       <div class="card">
         <h3>By script type</h3>
@@ -106,6 +106,16 @@
       <div class="card wide">
         <h3>By year created</h3>
         <div id="cs-year" class="chart"></div>
+      </div>
+      <div class="card wide analyzer">
+        <h3>Chainstate analyzer</h3>
+        <div class="an-samples"><span class="an-lbl">Sample:</span><span id="an-chips"></span><button id="an-go" type="button" class="primary">▶ Decode</button></div>
+        <div class="an-inputs">
+          <label><span>Key (hex)</span><input id="an-key" spellcheck="false" autocomplete="off"></label>
+          <label><span>Value (hex)</span><input id="an-val" spellcheck="false" autocomplete="off"></label>
+          <label class="an-obf"><span>obfuscation key</span><input id="an-obf" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <div id="an-out" class="an-out"></div>
       </div>
     </div>
     <p class="src">Source: the <code>chainstate</code> folder in Bitcoin Core's data directory: macOS <code>~/Library/Application Support/Bitcoin/chainstate</code> · Linux <code>~/.bitcoin/chainstate</code> · Windows <code>%LOCALAPPDATA%\Bitcoin\chainstate</code></p>

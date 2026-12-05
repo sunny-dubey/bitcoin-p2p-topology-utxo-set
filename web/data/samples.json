@@ -1,0 +1,31 @@
+{
+ "obf": "8cafd9262de42344",
+ "block": 978769,
+ "samples": [
+  {
+   "label": "#1 coinbase",
+   "key": "431a15b32d9adb93d3df1b488b2b53c4173d4020895143c9f4d73c4b3b6bca75ec00",
+   "value": "7a13fa8302e56104a6870447df95a90fab01ab8254f978f92148"
+  },
+  {
+   "label": "#2 P2WPKH",
+   "key": "43001c904a5a5bc037e9e9c623ee5f73adb16bd94be09a1493b30020f8333a971000",
+   "value": "7a13fb93a9d33f4498a5c2cd23bcd8ff6c82a23f22d6272d442165bcd5"
+  },
+  {
+   "label": "#3 P2TR",
+   "key": "4301390b20695070160f7a4f8d2f6e5a9c18b25c90a8b3dd661a7151cf3221b26200",
+   "value": "7a13fbbdf622046cdd8f0e6bf694b70cc2a1bff7561f6bc89c605961de19a2d615f46292df8f074e97af"
+  },
+  {
+   "label": "#4 P2PKH",
+   "key": "43005c55f1970340c96a5df5bfe224fa3e22f765b070a4da38a4209a051690782501",
+   "value": "7a13fba99be323c97ed74e89566b8c3f6abac4f29b683777f5ad54"
+  },
+  {
+   "label": "#5 P2SH",
+   "key": "4300ad2000647385d9e06e8d05f6fda6a574852d76537289b38a3506683eba26d500",
+   "value": "7a13fba0bd23584574953b9c0c7da0712b51fcc3568fc5d4960dcc71"
+  }
+ ]
+}

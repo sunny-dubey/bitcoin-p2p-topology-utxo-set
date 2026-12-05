@@ -103,8 +103,10 @@ def main() -> int:
     t0 = time.time()
 
     sq = sqlite3.connect(args.chain_db)
-    year_of = [y for (y,) in sq.execute(
-        "SELECT CAST(strftime('%Y', time, 'unixepoch') AS INTEGER) FROM blocks WHERE in_main=1 ORDER BY height")]
+    rows = sq.execute("SELECT time, CAST(strftime('%Y', time, 'unixepoch') AS INTEGER) "
+                      "FROM blocks WHERE in_main=1 ORDER BY height").fetchall()
+    block_time = [t for t, _ in rows]
+    year_of = [y for _, y in rows]
     tip, tip_time = sq.execute(
         "SELECT height, time FROM blocks WHERE in_main=1 ORDER BY height DESC LIMIT 1").fetchone()
     sq.close()
@@ -151,8 +153,10 @@ def main() -> int:
         "generated_at": int(time.time()),
         "source": "Bitcoin Core chainstate (LevelDB), decoded with decoder/decode_chainstate.py; "
                   "block dates from blocks/index",
-        "tip_height": tip,
-        "tip_time": tip_time,
+        # newest block that actually has outputs in the chainstate (the on-disk set can lag the B marker)
+        "tip_height": max_h,
+        "tip_time": block_time[max_h],
+        "block_index_tip": tip,
         "utxos": total_n,
         "btc": total_sat / 1e8,
         "type_labels": TYPE_LABEL,
@@ -164,7 +168,8 @@ def main() -> int:
     }
     with open(args.out, "w") as f:
         json.dump(doc, f, separators=(",", ":"))
-    print(f"wrote {args.out}: {total_n:,} UTXOs, {total_sat / 1e8:,.8f} BTC, block {tip:,}, "
+    print(f"wrote {args.out}: {total_n:,} UTXOs, {total_sat / 1e8:,.8f} BTC, through block {max_h:,} "
+          f"(block index tip {tip:,}), "
           f"{len(clones)} workers, {time.time() - t0:.0f}s")
     return 0
 

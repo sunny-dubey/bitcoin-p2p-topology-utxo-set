@@ -19,7 +19,7 @@ function showTip(evt, html) {
 const hideTip = () => { tip.hidden = true; };
 
 /* ---------- update line ---------- */
-const upd = { snap: null, cs: "Chainstate: fixed snapshot at block 978,770 (4 Dec 2026)" };
+const upd = { snap: null, cs: "Chainstate: fixed snapshot through block 978,769 (4 Dec 2026)" };
 function renderUpdated() {
   const el = $("updated");
   if (!upd.snap) return;
@@ -370,10 +370,10 @@ function renderChainstate(c) {
   $("t-utxos").textContent = fmt.int(c.utxos);
   if (c.tip_time) {
     const d = new Date(c.tip_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    upd.cs = `Chainstate: fixed snapshot at block ${fmt.int(c.tip_height)} (${d})`; renderUpdated();
+    upd.cs = `Chainstate: fixed snapshot through block ${fmt.int(c.tip_height)} (${d})`; renderUpdated();
   }
   $("t-btc").textContent = fmt.int(Math.round(c.btc));
-  $("cs-lead").textContent = `Every unspent output at block ${fmt.int(c.tip_height)}: ${fmt.int(c.utxos)} outputs, ${fmt.int(Math.round(c.btc))} BTC.`;
+  $("cs-lead").textContent = `Every unspent output created up to block ${fmt.int(c.tip_height)}: ${fmt.int(c.utxos)} outputs, ${fmt.int(Math.round(c.btc))} BTC.`;
 
   pairs($("cs-type"), c.by_type.map((r) => [
     (c.type_labels[r.type] || r.type), r.n / c.utxos, r.btc / c.btc,
@@ -391,7 +391,135 @@ function renderChainstate(c) {
   let tm; addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(draw, 200); });
 }
 
+/* ---------- 4b. chainstate analyzer (same steps as decoder/decode_chainstate.py) ---------- */
+const AN = (() => {
+  const hexToBytes = (h) => {
+    h = h.replace(/\s+/g, "").toLowerCase();
+    if (!/^([0-9a-f]{2})*$/.test(h)) throw new Error("Not valid hex");
+    return Uint8Array.from(h.match(/../g) || [], (b) => parseInt(b, 16));
+  };
+  const hex = (u) => Array.from(u, (b) => b.toString(16).padStart(2, "0")).join("");
+  function varint(buf, pos) {            // Bitcoin Core internal VARINT (serialize.h)
+    let n = 0n;
+    for (;;) {
+      if (pos >= buf.length) throw new Error("Value ended inside a VARINT");
+      const b = buf[pos++];
+      n = (n << 7n) | BigInt(b & 0x7f);
+      if (b & 0x80) n += 1n; else return [n, pos];
+    }
+  }
+  function decompressAmount(x) {         // compressor.cpp DecompressAmount
+    if (x === 0n) return 0n;
+    x -= 1n;
+    let e = x % 10n; x /= 10n; let n;
+    if (e < 9n) { const d = (x % 9n) + 1n; x /= 9n; n = x * 10n + d; } else n = x + 1n;
+    while (e > 0n) { n *= 10n; e -= 1n; }
+    return n;
+  }
+  const unxor = (v, k) => v.map((b, i) => b ^ k[i % k.length]);
+  async function sha256d(u) {
+    const a = await crypto.subtle.digest("SHA-256", u);
+    return new Uint8Array(await crypto.subtle.digest("SHA-256", a));
+  }
+  const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  async function base58check(version, payload) {
+    const data = new Uint8Array([version, ...payload]);
+    const full = new Uint8Array([...data, ...(await sha256d(data)).slice(0, 4)]);
+    let n = BigInt("0x" + hex(full)), out = "";
+    while (n > 0n) { out = B58[Number(n % 58n)] + out; n /= 58n; }
+    for (const b of full) { if (b === 0) out = "1" + out; else break; }
+    return out;
+  }
+  const CH = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+  function segwit(ver, prog) {
+    const polymod = (vals) => {
+      const G = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+      let chk = 1;
+      for (const v of vals) { const top = chk >>> 25; chk = ((chk & 0x1ffffff) << 5) ^ v;
+        for (let i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= G[i]; }
+      return chk >>> 0;
+    };
+    const data = [ver]; let acc = 0, bits = 0;
+    for (const b of prog) { acc = (acc << 8) | b; bits += 8; while (bits >= 5) { bits -= 5; data.push((acc >>> bits) & 31); } acc &= 0xff; }
+    if (bits) data.push((acc << (5 - bits)) & 31);
+    const hrp = "bc", exp = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+    const pm = (polymod(exp.concat(data, [0, 0, 0, 0, 0, 0])) ^ (ver === 0 ? 1 : 0x2bc830a3)) >>> 0;
+    const cs = [0, 1, 2, 3, 4, 5].map((i) => (pm >>> (5 * (5 - i))) & 31);
+    return hrp + "1" + data.concat(cs).map((d) => CH[d]).join("");
+  }
+  async function script(buf, pos) {      // compressor.cpp script decompression
+    const [ns, p] = varint(buf, pos), n = Number(ns), rest = buf.slice(p);
+    if (n === 0) return { code: n, type: "P2PKH", data: rest.slice(0, 20), addr: await base58check(0x00, rest.slice(0, 20)) };
+    if (n === 1) return { code: n, type: "P2SH", data: rest.slice(0, 20), addr: await base58check(0x05, rest.slice(0, 20)) };
+    if (n <= 5) return { code: n, type: "P2PK", data: rest.slice(0, 32), addr: `public key ${(n <= 3 ? n : n - 2).toString(16).padStart(2, "0")}${hex(rest.slice(0, 32)).slice(0, 12)}…` };
+    const s = rest.slice(0, n - 6);
+    if (s.length === 22 && s[0] === 0 && s[1] === 0x14) return { code: n, type: "P2WPKH", data: s, addr: segwit(0, s.slice(2)) };
+    if (s.length === 34 && s[0] === 0 && s[1] === 0x20) return { code: n, type: "P2WSH", data: s, addr: segwit(0, s.slice(2)) };
+    if (s.length === 34 && s[0] === 0x51 && s[1] === 0x20) return { code: n, type: "P2TR", data: s, addr: segwit(1, s.slice(2)) };
+    if (s.length && s[s.length - 1] === 0xae) return { code: n, type: "P2MS", data: s, addr: "bare multisig (no address)" };
+    return { code: n, type: "Non-standard", data: s, addr: "no address" };
+  }
+  const seg = (cls, h, label, note = "") =>
+    `<div class="seg ${cls}"><code>${h}</code><span class="sl">${label}</span>${note ? `<span class="sn">${note}</span>` : ""}</div>`;
+
+  async function decode(keyHex, valHex, obfHex) {
+    const k = hexToBytes(keyHex), v = hexToBytes(valHex), o = hexToBytes(obfHex);
+    if (k[0] !== 0x43 || k.length < 34) throw new Error("Not a coin key (must start with 43 and hold a 32-byte txid)");
+    const [vout] = varint(k, 33);
+    const txid = hex(k.slice(1, 33).reverse());
+    const u = unxor(v, o);
+    const [code, p1] = varint(u, 0), [amt, p2] = varint(u, p1);
+    const height = code >> 1n, cb = code & 1n, sat = decompressAmount(amt);
+    const sc = await script(u, p2);
+    const [, p3] = varint(u, p2);
+    return `
+      <div class="an-row"><span class="an-rl">KEY</span><div class="segs">
+        ${seg("s-pre", hex(k.slice(0, 1)), "'C'")}
+        ${seg("s-txid", hex(k.slice(1, 33)), "txid", "32 B, reversed")}
+        ${seg("s-vout", hex(k.slice(33)), "vout", `= ${vout}`)}
+      </div></div>
+      <div class="an-row"><span class="an-rl">VALUE</span><div class="segs">
+        ${seg("s-raw", hex(v), "raw", `${v.length} B as stored`)}
+        <div class="xor">─XOR ${hex(o)}─▶</div>
+        ${seg("s-code", hex(u.slice(0, p1)), "height×2+cb", `= ${code} → ${height} · cb ${cb}`)}
+        ${seg("s-amt", hex(u.slice(p1, p2)), "amount", `${amt} → ${sat} sat`)}
+        ${seg("s-type", hex(u.slice(p2, p3)), "type", `${sc.code} → ${sc.type}`)}
+        ${seg("s-script", hex(u.slice(p3)), "hash/script")}
+      </div></div>
+      <div class="an-row result"><span class="an-rl">RESULT</span><div class="res">
+        <span>txid <b>${txid}</b></span><span>vout <b>${vout}</b></span><span>height <b>${fmt.int(Number(height))}</b></span>
+        <span>coinbase <b>${cb ? "yes" : "no"}</b></span><span><b>${(Number(sat) / 1e8).toFixed(8)}</b> BTC</span>
+        <span><b>${sc.type}</b></span><span class="addr"><b>${sc.addr}</b></span>
+      </div></div>`;
+  }
+
+  async function run() {
+    const out = $("an-out");
+    try { out.innerHTML = await decode($("an-key").value, $("an-val").value, $("an-obf").value); }
+    catch (e) { out.innerHTML = `<p class="an-err">${e.message}</p>`; }
+  }
+  async function init() {
+    const s = await d3.json("data/samples.json");
+    $("an-obf").value = s.obf;
+    const chips = $("an-chips");
+    s.samples.forEach((x, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = x.label;
+      b.addEventListener("click", () => {
+        chips.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
+        $("an-key").value = x.key; $("an-val").value = x.value; $("an-obf").value = s.obf;
+        $("an-out").innerHTML = "";
+      });
+      chips.appendChild(b);
+      if (i === 0) b.click();
+    });
+    $("an-go").addEventListener("click", run);
+  }
+  return { init };
+})();
+
 /* ---------- boot ---------- */
 d3.json("data/nodes.json").then((n) => { renderNodes(n); return drawMap(n); }).catch((e) => console.error(e));
 d3.json("data/chainstate.json").then(renderChainstate).catch((e) => console.error(e));
 initGossip();
+AN.init().catch((e) => console.error(e));
