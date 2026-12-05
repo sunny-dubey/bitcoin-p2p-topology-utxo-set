@@ -21,6 +21,7 @@
       <div class="tile"><span class="label">Unspent outputs</span><span class="value" id="t-utxos">–</span></div>
       <div class="tile"><span class="label">BTC in UTXO set</span><span class="value" id="t-btc">–</span></div>
     </div>
+    <p class="src">Source: <a href="https://bitnodes.io">Bitnodes</a> (reachable nodes) · my node's chainstate (unspent outputs, BTC)</p>
   </header>
 
   <section class="sec">
@@ -33,12 +34,14 @@
         <ol id="toplocs" class="toplocs"></ol>
       </div>
     </div>
+    <p class="src">Source: <a href="https://bitnodes.io/api/">Bitnodes snapshot API</a> · locations: <a href="https://db-ip.com/db/lite.php">DB-IP Lite</a> · basemap: <a href="https://www.naturalearthdata.com">Natural Earth</a></p>
   </section>
 
   <section class="sec">
     <h2><span class="n">2</span>How nodes connect</h2>
     <p class="lead">Each node opens 8 full-relay and 2 block-relay-only outgoing connections, and accepts incoming ones if port 8333 is reachable.</p>
     <div class="card narrow"><div id="networks" class="bars"></div></div>
+    <p class="src">Source: <a href="https://bitnodes.io/api/">Bitnodes snapshot API</a> (address type) · connection limits: <a href="https://github.com/bitcoin/bitcoin/blob/master/src/net.h">Bitcoin Core <code>net.h</code></a></p>
   </section>
 
   <section class="sec">
@@ -52,6 +55,7 @@
         <span id="sim-out" class="simout"></span>
       </div>
     </div>
+    <p class="src">Simulation · messages: <a href="https://developer.bitcoin.org/reference/p2p_networking.html">P2P protocol reference</a></p>
   </section>
 
   <section class="sec">
@@ -73,13 +77,13 @@
         <div id="cs-year" class="chart"></div>
       </div>
     </div>
+    <p class="src">Source: the <code>chainstate</code> folder in Bitcoin Core's data directory: macOS <code>~/Library/Application Support/Bitcoin/chainstate</code> · Linux <code>~/.bitcoin/chainstate</code> · Windows <code>%LOCALAPPDATA%\Bitcoin\chainstate</code> · decoded with <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map/blob/main/decoder/decode_chainstate.py"><code>decode_chainstate.py</code></a></p>
   </section>
 
   <footer class="foot">
+    <a href="https://bitcoincore.org/en/download/">Download Bitcoin Core</a>
     <a href="https://bitnodes.io">Bitnodes</a>
-    <a href="https://bitcoincore.org">Bitcoin Core</a>
     <a href="https://developer.bitcoin.org/reference/p2p_networking.html">P2P protocol reference</a>
-    <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Esplora API</a>
     <a href="https://db-ip.com">IP geolocation by DB-IP</a>
     <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map">GitHub repo</a>
   </footer>

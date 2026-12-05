@@ -61,9 +61,34 @@ def decompress_amount(x: int) -> int:
 
 
 def unxor(value: bytes, key: bytes) -> bytes:
+    """XOR value with the repeating 8-byte obfuscation key (one big-int XOR, fast)."""
     if not key:
         return value
-    return bytes(b ^ key[i % len(key)] for i, b in enumerate(value))
+    n = len(value)
+    pad = (key * (n // len(key) + 1))[:n]
+    return (int.from_bytes(value, "big") ^ int.from_bytes(pad, "big")).to_bytes(n, "big")
+
+
+def script_type(buf: bytes, pos: int) -> str:
+    """Script type only (no address encoding): same categories as decode_script."""
+    nsize, pos = read_varint(buf, pos)
+    if nsize == 0:
+        return "p2pkh"
+    if nsize == 1:
+        return "p2sh"
+    if nsize <= 5:
+        return "p2pk"
+    n = nsize - 6
+    if n == 22 and buf[pos] == 0x00 and buf[pos + 1] == 0x14:
+        return "p2wpkh"
+    if n == 34 and buf[pos + 1] == 0x20:
+        if buf[pos] == 0x00:
+            return "p2wsh"
+        if buf[pos] == 0x51:
+            return "p2tr"
+    if n and buf[pos + n - 1] == 0xAE:      # ends in OP_CHECKMULTISIG
+        return "p2ms"
+    return "non-standard"
 
 
 # ---------------------------------------------------------------- addresses
@@ -137,8 +162,8 @@ def decode_script(buf: bytes, pos: int) -> tuple[str, str]:
     if len(script) == 34 and script[:2] == b"\x51\x20":
         return "p2tr", segwit_address(1, script[2:])
     if script and script[-1] == 0xAE:
-        return "multisig", script.hex()[:20] + "..."
-    return "nonstandard", script.hex()[:20] + ("..." if len(script) > 10 else "")
+        return "p2ms", script.hex()[:20] + "..."
+    return "non-standard", script.hex()[:20] + ("..." if len(script) > 10 else "")
 
 
 # ---------------------------------------------------------------- main

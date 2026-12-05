@@ -1,4 +1,2 @@
-plyvel==1.5.1     # local LevelDB decoding (needs brew leveldb, see README)
+plyvel==1.5.1     # read Bitcoin Core LevelDB (macOS: brew install leveldb; build with -fno-rtti)
 maxminddb==2.6.2  # geolocation for nodes.json
-duckdb            # chainstate summary
-pandas            # chainstate summary
