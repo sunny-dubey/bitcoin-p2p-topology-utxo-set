@@ -27,7 +27,7 @@ It started with one question: *what is this 19 GB folder on my Mac?*
 
 ## 1. The 19 GB folder
 
-In late November 2026 I installed Bitcoin Core v32.1.0 on my MacBook. I wanted my machine to be a **node**: a computer that keeps its own copy of the chain, checks every rule itself, and helps the rest of the network.
+In late November 2026 I installed Bitcoin Core v32.1.0 on my MacBook. I didn't set out to run a permanent node, because a useful node has to stay on all the time. I wanted to find out two things: whether my machine had the compute and disk for it, and how Bitcoin Core downloads and verifies the chain.
 
 | | |
 |---|---|
@@ -61,7 +61,7 @@ macOS can run a full node, and mine was one: it downloaded every block since 200
 | **Pruned** | `prune=1907` | The full chain is 700+ GB. A pruned node verifies everything once, then deletes old blocks, so it can't help a new node sync from 2009. It advertises itself as `NODE_NETWORK_LIMITED` |
 | **A laptop isn't a server** | sleep, changing Wi-Fi, a ~39-hour sync | Nodes help most when they're up 24/7 at a stable address |
 
-**In short:** my Mac was a fully validating node that only consumed. The nodes on this project's map are the opposite: nodes anyone can connect to.
+**In short:** the machine could do the work (a full download and verification in ~39 hours), but serving the network needs a machine that stays on and accepts connections.
 
 ---
 
