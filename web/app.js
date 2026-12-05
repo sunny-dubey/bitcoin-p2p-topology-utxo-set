@@ -29,9 +29,9 @@ function renderUpdated() {
   const late = mins > 120;
   el.classList.toggle("late", late);
   el.innerHTML = `<span class="live" aria-hidden="true"></span>` +
-    (late ? `<span>⚠ Nodes: update delayed · last snapshot ${hhmm} UTC (${ago})</span>`
-          : `<span>Nodes: updated every hour · snapshot ${hhmm} UTC (${ago})</span>`) +
-    `<span>·</span><span>${upd.cs}</span>`;
+    (late ? `<span>⚠ Nodes: update delayed · <span class="nw">last snapshot ${hhmm} UTC (${ago})</span></span>`
+          : `<span>Nodes: updated every hour · <span class="nw">snapshot ${hhmm} UTC (${ago})</span></span>`) +
+    `<span>·</span><span>${upd.cs.replace(/(through block .*)$/, '<span class="nw">$1</span>')}</span>`;
 }
 setInterval(renderUpdated, 30000);
 

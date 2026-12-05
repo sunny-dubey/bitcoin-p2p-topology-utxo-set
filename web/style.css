@@ -648,3 +648,18 @@ h3 { margin-bottom: 8px; }
   .foot { gap: 12px 18px; }
   .foot a { padding: 6px 0; display: inline-block; }
 }
+
+/* ===== v14: phone hero: mark above the title, toggle on the mark's row, no mid-phrase breaks ===== */
+.nw { white-space: nowrap; }
+@media (max-width: 600px) {
+  .hero { padding-top: 14px; }
+  .theme-btn { top: 10px; right: 0; width: 36px; height: 36px; }
+  .hero h1 { flex-direction: column; gap: 8px; font-size: 22px; line-height: 1.15; margin-bottom: 8px; }
+  .btc { width: 34px; height: 34px; font-size: 20px; }
+  .lede { font-size: 13.5px; line-height: 1.5; margin-bottom: 8px; }
+  .updated { font-size: 11.5px; line-height: 1.55; margin-bottom: 12px; }
+  .updated span:nth-child(4) { margin-top: 2px; }
+  .tile { padding: 7px 2px; }
+  .tile .label { font-size: 13px; }
+  .tile .value { font-size: 20px; }
+}
