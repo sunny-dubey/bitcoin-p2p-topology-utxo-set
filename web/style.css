@@ -270,3 +270,9 @@ h3 { font-size: 14px; margin: 0 0 10px; }
 .res .addr b { color: var(--brand); }
 .an-err { color: var(--warning); font-size: 13px; margin: 0; }
 @media (max-width: 860px) { .an-inputs { grid-template-columns: 1fr; } .an-row { grid-template-columns: 1fr; } #an-go { margin-left: 0; } }
+
+/* centred hero */
+.hero { text-align: center; }
+.hero h1 { flex-direction: column; justify-content: center; gap: 12px; }
+.hero .lede { margin-left: auto; margin-right: auto; }
+.hero .updated { justify-content: center; }

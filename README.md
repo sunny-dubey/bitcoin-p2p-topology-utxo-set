@@ -1,4 +1,4 @@
-# Reachable Bitcoin Nodes Map
+# Bitcoin P2P Topology & UTXO Set
 
 Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.
 
