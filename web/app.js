@@ -1,4 +1,4 @@
-/* BTC Live Map: public mode.
+/* Reachable Bitcoin Nodes Map: public mode.
  * Static data:  data/nodes.json (rebuilt by a GitHub Action), data/history.json (from local chain.db)
  * Live data:    Blockstream Esplora REST API, polled (CORS-enabled, no key)
  */

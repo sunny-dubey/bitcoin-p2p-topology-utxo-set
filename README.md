@@ -1,6 +1,8 @@
-# BTC Live Map
+# Reachable Bitcoin Nodes Map
 
-**A live map of the reachable Bitcoin network, the mempool as it fills, and 17 years of chain history decoded straight out of Bitcoin Core's on-disk LevelDB.**
+**Where the ~22,000 publicly reachable Bitcoin nodes run, mapped by IP geolocation and refreshed hourly. Alongside it: the live mempool and new blocks, and 17 years of chain history decoded straight out of Bitcoin Core's on-disk LevelDB.**
+
+**Live:** https://sunny-dubey.github.io/bitcoin-reachable-nodes-map/
 
 It started with one question: *"what is this 19 GB folder on my Mac?"*
 
