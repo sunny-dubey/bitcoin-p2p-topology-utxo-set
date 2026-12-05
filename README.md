@@ -12,17 +12,16 @@ It started with one question: *what is this 19 GB folder on my Mac?*
 
 1. [The 19 GB folder](#1-the-19-gb-folder)
 2. [Why my Mac wasn't a node that gives back](#2-why-my-mac-wasnt-a-node-that-gives-back)
-3. [LevelDB, for someone who knows SQL and Redis](#3-leveldb-for-someone-who-knows-sql-and-redis)
+3. [What LevelDB looks like inside, and why Bitcoin Core encodes it](#3-what-leveldb-looks-like-inside-and-why-bitcoin-core-encodes-it)
 4. [Decoding the chainstate](#4-decoding-the-chainstate)
-5. [Why Bitcoin Core encodes it at all](#5-why-bitcoin-core-encodes-it-at-all)
-6. [Decoding the block index](#6-decoding-the-block-index)
-7. [A one-block puzzle](#7-a-one-block-puzzle)
-8. ["Can it be real time?"](#8-can-it-be-real-time)
-9. [How nodes find each other, and the map](#9-how-nodes-find-each-other-and-the-map)
-10. [The gossip protocol](#10-the-gossip-protocol)
-11. [What's on the page](#11-whats-on-the-page)
-12. [Things that went wrong on the way](#12-things-that-went-wrong-on-the-way)
-13. [Run it yourself](#13-run-it-yourself)
+5. [Decoding the block index](#5-decoding-the-block-index)
+6. [A one-block puzzle](#6-a-one-block-puzzle)
+7. ["Can it be real time?"](#7-can-it-be-real-time)
+8. [How nodes find each other, and the map](#8-how-nodes-find-each-other-and-the-map)
+9. [The gossip protocol](#9-the-gossip-protocol)
+10. [What's on the page](#10-whats-on-the-page)
+11. [Things that went wrong on the way](#11-things-that-went-wrong-on-the-way)
+12. [Run it yourself](#12-run-it-yourself)
 
 ---
 
@@ -66,24 +65,54 @@ macOS can run a full node, and mine was one: it downloaded every block since 200
 
 ---
 
-## 3. LevelDB, for someone who knows SQL and Redis
+## 3. What LevelDB looks like inside, and why Bitcoin Core encodes it
 
-Both `chainstate/` and `blocks/index/` are **LevelDB** databases.
+### On disk
+```
+chainstate/                      17 GB
+├── 1,220 × NNNNNN.ldb           sorted, immutable tables (the data)
+├── NNNNNN.log                   recent writes, not yet sorted into a table
+├── MANIFEST-NNNNNN              which .ldb files make up the database
+├── CURRENT                      points to the active MANIFEST
+└── LOCK                         only one process may open it
+```
 
-| | SQL (Postgres, MySQL) | Redis | **LevelDB** |
-|---|---|---|---|
-| Shape | tables, rows, columns | key → value | key → value |
-| Runs as | a server | a server | **a library inside one program** |
-| Lives in | disk | memory (optional disk) | **disk** |
-| Keys | indexed columns | hashed, unordered | **sorted byte by byte** |
-| Data types | int, text, date… | strings, lists, sets… | **byte arrays only** |
-| Query language | SQL | commands | get, put, delete, iterate over a range |
-| Concurrent users | many | many | **one process** (the `LOCK` file) |
+### Logically: one sorted list of key → value, both raw bytes
+```
+key (hex)                                       value (hex)
+0e00 6f6266757363617465 5f6b6579            →  08 8cafd9262de42344     obfuscate_key
+42                                          →  <32-byte block hash>    B: best block
+43 0000…  (txid bytes) 00                   →  <scrambled bytes>       C: one unspent output
+43 0000…               01                   →  <scrambled bytes>
+…  161,984,764 'C' entries, ordered by raw bytes: 0x0e < 'B' (0x42) < 'C' (0x43)
+```
+LevelDB has no columns or types. Every field below is packing that Bitcoin Core does itself.
 
-Two practical consequences:
+### One entry, byte by byte (sample #4 on the page)
+```
+KEY    43 | 005c55f1…16907825 | 01
+       C  | txid, reversed    | vout = 1
 
-- **Bitcoin Core's file format is the schema.** LevelDB doesn't know what a txid or an amount is. Every key and value is raw bytes that Bitcoin Core packs and unpacks itself, so reading them means reimplementing that packing.
-- **Never open the live folder.** Opening a LevelDB can rewrite its log files, and only one process may hold it. Every script here works on a copy. On macOS (APFS), `cp -c` makes that copy instantly without using extra disk space.
+VALUE  7a13fba99be323c97ed74e89566b8c3f6abac4f29b683777f5ad54     as stored
+   XOR 8cafd9262de42344 8cafd9262de42344 …                         obfuscation key, repeated
+     = f6bc22 | 8fb607 | 00 | 8df27897af7b8faf7be6151dd4b68c143379028d
+       │        │        │    └ 20-byte public-key hash → 1DwYkEWpunJuVKDQ5K4kxsJGXrTAnCCz5G
+       │        │        └ script type 0 = P2PKH
+       │        └ VARINT 269,191 → decompressed → 29,911 sat (0.00029911 BTC)
+       └ VARINT 1,957,538 = height 978,769 × 2 + coinbase 0
+```
+
+### Why Bitcoin Core encodes it
+| Step | Applied to | Why |
+|---|---|---|
+| XOR with an 8-byte key | every value | stops antivirus programs matching malware byte patterns and quarantining the files (v0.12) |
+| VARINT (base-128) | vout, height, amount, script size | small numbers: 1–3 bytes, not 8 |
+| height × 2 + coinbase | first value field | coinbase outputs can't be spent for 100 blocks; one number holds both |
+| Amount compression | satoshis | round amounts (0.1 BTC) shrink to 1–2 bytes |
+| Script compression | output script | P2PKH / P2SH / P2PK become a 1-byte type code + 20 or 32 bytes |
+| One key per output (v0.15) | whole set | spending one output deletes one key |
+
+Result: about 162 million entries stay small, so more of them fit in the RAM cache (`dbcache`), which makes block validation faster. Never open the live folder: LevelDB allows one process, and opening it can rewrite files. Work on a copy (`cp -c` on macOS is instant).
 
 ---
 
@@ -129,24 +158,7 @@ The page's **Chainstate analyzer** does the same decoding in the browser on five
 
 ---
 
-## 5. Why Bitcoin Core encodes it at all
-
-Each step has a concrete reason:
-
-| Step | Applied to | Why |
-|---|---|---|
-| XOR with an 8-byte key | every value | Antivirus software matched byte patterns in the files to known malware and quarantined them, corrupting the database. XOR makes the bytes look random. Added in v0.12; block files got the same treatment in v28 |
-| VARINT (base-128) | vout, height, amount, script size | Small numbers take 1–3 bytes instead of 8 |
-| height × 2 + coinbase | first value field | Coinbase outputs (new coins paid to miners) can't be spent for 100 blocks, so every check needs both values. One number holds both |
-| Amount compression | satoshis | Round amounts such as 0.1 BTC shrink to 1–2 bytes |
-| Script compression | output script | The common types (P2PKH, P2SH, P2PK) are stored as a 1-byte type code plus a 20- or 32-byte hash or key |
-| One key per output (since v0.15) | the whole set | Spending one output deletes one key instead of rewriting a whole transaction's record |
-
-**The point of all of it:** about 162 million entries are checked on every block. Smaller entries mean more of the set fits in the RAM cache (`dbcache`), which means faster block validation.
-
----
-
-## 6. Decoding the block index
+## 5. Decoding the block index
 
 `blocks/index/` is a second LevelDB. It isn't obfuscated, and it keeps one record per block ever mined, even after pruning has deleted the block itself:
 
@@ -172,7 +184,7 @@ Adding up `n_tx` across the main chain gives **1,491,400,221 transactions**, exa
 
 ---
 
-## 7. A one-block puzzle
+## 6. A one-block puzzle
 
 The chainstate's `B` marker says the UTXO set is valid for block **978,770**. But when I looked for outputs created in 978,770, there were none. The newest outputs are from **978,769**.
 
@@ -186,7 +198,7 @@ The likeliest cause: one early scan opened the live chainstate folder directly i
 
 ---
 
-## 8. "Can it be real time?"
+## 7. "Can it be real time?"
 
 I wanted a live map that tracks Bitcoin. That forced a precise question: **what can be tracked?**
 
@@ -203,7 +215,7 @@ A second constraint: GitHub won't host a 17 GB database, and a public website ca
 
 ---
 
-## 9. How nodes find each other, and the map
+## 8. How nodes find each other, and the map
 
 There's no central server. A new node bootstraps like this:
 
@@ -241,7 +253,7 @@ What one snapshot (5 Dec 2026) showed:
 
 ---
 
-## 10. The gossip protocol
+## 9. The gossip protocol
 
 A transaction spreads hop by hop, and each hop uses three messages:
 
@@ -259,7 +271,7 @@ The page simulates this on 42 nodes. With random delays **off**, arrival times f
 
 ---
 
-## 11. What's on the page
+## 10. What's on the page
 
 | Section | Shows | Source | Updates |
 |---|---|---|---|
@@ -272,7 +284,7 @@ Light and dark mode are available; your choice is remembered.
 
 ---
 
-## 12. Things that went wrong on the way
+## 11. Things that went wrong on the way
 
 | Problem | Cause | Fix |
 |---|---|---|
@@ -282,11 +294,11 @@ Light and dark mode are available; your choice is remembered.
 | `.gitignore` hid the website's data | `data/` also matched `web/data/` | anchor it: `/data/` |
 | Visitors saw old CSS after a deploy | browser caching | the deploy stamps each asset URL with the commit hash |
 | Bitcoin orange failed the chart-colour check on dark | too light for a data series | orange stays a brand colour; charts use a validated blue/orange pair |
-| Newest outputs one block behind the `B` marker | see [§7](#7-a-one-block-puzzle) | the page states the true range |
+| Newest outputs one block behind the `B` marker | see [§6](#6-a-one-block-puzzle) | the page states the true range |
 
 ---
 
-## 13. Run it yourself
+## 12. Run it yourself
 
 **Just the page:**
 
@@ -308,7 +320,7 @@ mkdir -p data && cp -c -R "$BTC/blocks/index" data/blockindex-copy && rm data/bl
 .venv/bin/python scripts/build_chainstate.py "$BTC/chainstate"   # clones it itself, ~1 min
 ```
 
-Bitcoin Core's data directory: macOS `~/Library/Application Support/Bitcoin` · Linux `~/.bitcoin` · Windows `%LOCALAPPDATA%\Bitcoin`
+I did this on macOS, where Bitcoin Core's data directory is `~/Library/Application Support/Bitcoin`. Bitcoin Core keeps the same folder on Windows and Linux too, in its default data directory there.
 
 ### Repo layout
 
