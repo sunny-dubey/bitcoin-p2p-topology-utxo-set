@@ -2,7 +2,7 @@
 
 Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.
 
-**Live:** https://sunny-dubey.github.io/bitcoin-reachable-nodes-map/
+**Live:** https://sunny-dubey.github.io/bitcoin-p2p-topology-utxo-set/
 
 ## What it shows
 

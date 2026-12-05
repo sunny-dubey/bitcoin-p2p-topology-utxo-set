@@ -35,7 +35,7 @@ def fetch_snapshot(path: str | None) -> dict:
     if path:
         with open(path) as f:
             return json.load(f)
-    req = urllib.request.Request(SNAPSHOT_URL, headers={"User-Agent": "bitcoin-reachable-nodes-map/1.0"})
+    req = urllib.request.Request(SNAPSHOT_URL, headers={"User-Agent": "bitcoin-p2p-topology-utxo-set/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:   # follows the 302 to btcnodes.io
         return json.load(r)
 
