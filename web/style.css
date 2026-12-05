@@ -286,3 +286,80 @@ h3 { font-size: 14px; margin: 0 0 10px; }
 .kt thead th:first-child { color: var(--text-secondary); }
 .kt td { color: var(--text-primary); }
 @media (max-width: 860px) { .kt tbody th, .kt tr > th:first-child { white-space: normal; } }
+
+/* ===== v3 refinement: matte instrument panel, one typeface family, no glow =====
+ * Overrides the glossy layer above: flat surfaces, hairline rules, orange only where it means something.
+ */
+.viz-root {
+  --page: #0a0a0b;
+  --surface-1: #111113;
+  --surface-solid: #111113;
+  --border: #222226;
+  --highlight: #2c2c31;
+  --grid: rgba(255, 255, 255, 0.06);
+  --text-secondary: #8e8e96;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: radial-gradient(900px 360px at 50% -200px, rgba(247, 147, 26, 0.10), transparent 70%), var(--page);
+  padding: 0 max(16px, 4vw) 40px;
+}
+html, body { background: #0a0a0b; }
+body { font: 15px/1.55 "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.viz-root::before { display: none; }
+.hero, .sec, .foot { max-width: 1160px; }
+code { border-radius: 3px; background: rgba(255,255,255,.05); }
+
+/* surfaces */
+.card, .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card { padding: 18px 20px; }
+h3 { font-size: 14px; font-weight: 600; letter-spacing: 0; margin: 0 0 12px; }
+
+/* hero */
+.hero { padding: 64px 0 8px; }
+.hero h1 { font-size: clamp(30px, 4.4vw, 46px); font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; gap: 18px; margin-bottom: 14px; }
+.btc { width: 44px; height: 44px; font-size: 26px; transform: none; background: var(--brand); color: #0a0a0b;
+  box-shadow: none; font-weight: 700; }
+.lede { font-size: 17px; max-width: 640px; color: #b4b4bb; margin-bottom: 14px; }
+.updated { font-size: 12px; margin-bottom: 28px; }
+.tiles { gap: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.tile { border: 0; border-radius: 0; background: none; padding: 18px 22px; gap: 4px; align-items: center; }
+.tile + .tile { border-left: 1px solid var(--border); }
+.tile .label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.tile .value { font: 500 clamp(24px, 3vw, 32px) var(--mono); letter-spacing: -0.03em; }
+.hero .src { margin-top: 12px; }
+
+/* sections: hairline rule instead of numbered badges */
+.sec { padding: 56px 0 0; }
+.sec > h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px; padding-top: 28px; border-top: 1px solid var(--border); }
+h2 .n { display: none; }
+.lead { color: #a6a6ae; margin-bottom: 18px; }
+.narrow { max-width: none; }
+.flow { max-width: none; }
+.frow { grid-template-columns: 22px 110px 150px 1fr; padding: 6px 0; }
+
+/* controls: flat */
+.simbar button, .gossip-controls button.primary, #an-go { background: var(--brand); color: #0a0a0b; box-shadow: none; border-radius: 6px; }
+.simbar button:hover, .gossip-controls button.primary:hover, #an-go:hover { background: #ffa53a; filter: none; }
+.gossip-controls button { border-radius: 6px; background: #18181b; }
+.gossip-controls button:hover { background: #202024; }
+.chip { border-radius: 4px; background: #18181b; }
+.chip.on { color: #0a0a0b; }
+.badge { border-style: solid; border-color: var(--border); border-radius: 4px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.gossip-side h3 { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text-primary); }
+.an-inputs input { background: #0a0a0b; border-radius: 6px; }
+.seg { border-radius: 4px; }
+.tooltip { border-radius: 6px; background: #151518; border-color: var(--highlight); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+
+/* marks: no glow; a page-coloured ring separates overlapping bubbles */
+#mapviz .bub circle { filter: none; stroke: #0a0a0b; stroke-width: 1.5; fill-opacity: .92; }
+#mapviz .land { fill: #19191c; stroke: #26262b; }
+#sim .simnode.got, #sim .packet, #sim .msg.tx { filter: none; }
+.bar .track { background: rgba(255,255,255,.035); }
+
+/* explainer tables */
+.kt th, .kt td { padding: 9px 12px 9px 0; }
+.kt thead th { text-transform: none; letter-spacing: 0; font: 500 12px "IBM Plex Sans", sans-serif; }
+
+.foot { max-width: 1160px; margin-top: 64px; }
+@media (max-width: 860px) { .tile + .tile { border-left: 0; border-top: 1px solid var(--border); } .hero { padding-top: 40px; } }
+@media (max-width: 600px) { .frow { grid-template-columns: 22px 90px 1fr; } }
