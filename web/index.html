@@ -3,101 +3,262 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reachable Bitcoin Nodes Map: where public Bitcoin nodes run, plus live mempool and chain history</title>
-  <meta name="description" content="A live map of reachable Bitcoin nodes, the mempool, new blocks, and 17 years of chain history decoded from a local Bitcoin Core block index.">
+  <title>Reachable Bitcoin Nodes Map: how the Bitcoin network works, shown with live data</title>
+  <meta name="description" content="Bitcoin has no headquarters. This page maps the ~22,000 publicly reachable Bitcoin nodes and uses live data to explain nodes, transactions, the mempool, mining and 17 years of history.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="viz-root">
-  <header class="top">
-    <div class="brand">
-      <h1>Reachable Bitcoin Nodes Map</h1>
-      <p class="sub">Where publicly reachable Bitcoin nodes run (IP-geolocated, hourly), the live mempool, and 17 years of chain history.</p>
-    </div>
-    <div class="mode" title="Public mode uses public APIs. Run local mode to see your own node's peers via ZMQ.">
-      <span class="dot live" aria-hidden="true"></span> Public mode
+
+  <nav class="chapters" aria-label="Chapters">
+    <a href="#top" class="home">Reachable Bitcoin Nodes Map</a>
+    <a href="#nodes">1 · Nodes</a>
+    <a href="#map">2 · Where</a>
+    <a href="#gossip">3 · Transactions</a>
+    <a href="#mempool">4 · Fees</a>
+    <a href="#blocks">5 · Blocks</a>
+    <a href="#history">6 · History</a>
+    <a href="#software">7 · Software</a>
+    <span class="livepill"><span class="dot live" aria-hidden="true"></span>live</span>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero" id="top">
+    <p class="kicker">An explainer, built on live data</p>
+    <h1>Bitcoin has no headquarters.<br>It runs on <span id="h-nodes">~22,000</span> computers anyone can connect to.</h1>
+    <p class="lede">
+      There's no Bitcoin server and no company to shut down. The network is just thousands of independent
+      computers, called <span class="term" data-def="A computer running Bitcoin software that stores the ledger, checks every rule itself, and passes new transactions and blocks to other nodes.">nodes</span>,
+      each keeping its own copy of every transaction since 2009 and checking each other's work.
+      This page shows where those nodes are and walks through how the network actually works, using data
+      that updates as you read.
+    </p>
+    <div class="tiles" aria-label="Live network stats">
+      <div class="tile"><span class="label">Reachable nodes</span><span class="value" id="t-nodes">–</span><span class="hint">computers accepting connections</span></div>
+      <div class="tile"><span class="label">Latest block</span><span class="value" id="t-height">–</span><span class="hint">pages in the ledger so far</span></div>
+      <div class="tile"><span class="label">Since last block</span><span class="value" id="t-age">–</span><span class="hint">target: ~10 minutes</span></div>
+      <div class="tile"><span class="label">Waiting transactions</span><span class="value" id="t-mempool">–</span><span class="hint">in the mempool</span></div>
     </div>
   </header>
 
-  <section class="tiles" aria-label="Live network stats">
-    <div class="tile"><span class="label">Block height</span><span class="value" id="t-height">–</span></div>
-    <div class="tile"><span class="label">Since last block</span><span class="value" id="t-age">–</span></div>
-    <div class="tile"><span class="label">Mempool txs</span><span class="value" id="t-mempool">–</span></div>
-    <div class="tile"><span class="label">Mempool size</span><span class="value" id="t-vsize">–</span></div>
-    <div class="tile"><span class="label">Next-block fee</span><span class="value" id="t-fee">–</span></div>
-    <div class="tile"><span class="label">Reachable nodes</span><span class="value" id="t-nodes">–</span></div>
+  <!-- ============ 1 NODES ============ -->
+  <section class="chapter" id="nodes">
+    <p class="num">1</p>
+    <h2>A node does three jobs, and trusts nobody</h2>
+    <div class="prose">
+      <p>Every node, whether it's on a Raspberry Pi in someone's living room or a server in a data centre, does the same three things:</p>
+    </div>
+    <div class="cards3">
+      <div class="explain"><h3>Stores</h3><p>Keeps a copy of the ledger. A <b>full</b> node keeps every block since 2009 (roughly 700+ GB). A <span class="term" data-def="A node that verifies every block, then deletes old ones to save disk space. It can only share recent blocks with others.">pruned</span> node checks everything, then deletes old blocks to save space.</p></div>
+      <div class="explain"><h3>Checks</h3><p>Verifies every signature and every rule itself: no coins out of thin air, no double spends. It doesn't take anyone's word for it, including other nodes.</p></div>
+      <div class="explain"><h3>Relays</h3><p>Passes new transactions and blocks on to the nodes it's connected to. That word-of-mouth relaying is the only way anything travels in Bitcoin.</p></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3 class="q">Who keeps the full history?</h3>
+        <div id="services" class="bars"></div>
+        <p class="takeaway" id="tk-services"></p>
+      </div>
+      <div class="card story">
+        <h3 class="q">Why isn't my own node on this map?</h3>
+        <p>I ran a node on my MacBook for five days. It made <b>2,038 outgoing connections</b> and accepted <b>zero incoming</b> ones,
+          because my home router blocks strangers from connecting in. The crawler behind this map can only count nodes it can
+          connect <i>to</i>, so mine never showed up.</p>
+        <p class="takeaway">The ~22,000 here are the <b>reachable</b> nodes. Many more sit behind home routers like mine: they check
+          everything for their owners, but nobody can count them.</p>
+      </div>
+    </div>
   </section>
 
-  <main class="grid">
-    <section class="card map-card">
-      <div class="card-head">
-        <h2>Where reachable Bitcoin nodes run</h2>
-        <span class="meta" id="map-meta"></span>
+  <!-- ============ 2 MAP ============ -->
+  <section class="chapter" id="map">
+    <p class="num">2</p>
+    <h2 id="map-title">Most of the network is invisible, and the visible part clusters in data centres</h2>
+    <div class="prose"><p id="map-lede"></p></div>
+    <div class="card">
+      <div class="card-head"><span class="meta" id="map-meta"></span><span class="meta">Scroll to zoom · hover a dot</span></div>
+      <div id="mapviz" role="img" aria-label="World map of geolocated Bitcoin nodes, with the largest clusters labelled"></div>
+      <p class="note">Each dot is a city. Size = number of nodes there. Positions come from IP geolocation, which is accurate to roughly city level.</p>
+    </div>
+    <div class="three">
+      <div class="card">
+        <h3 class="q">How do nodes connect?</h3>
+        <div id="networks" class="bars"></div>
+        <p class="takeaway" id="tk-networks"></p>
       </div>
-      <div id="map" role="img" aria-label="World map of geolocated Bitcoin nodes"></div>
-      <p class="note" id="map-note"></p>
-      <div class="split">
-        <div><h3>Network type</h3><div id="networks" class="bars"></div></div>
-        <div><h3>History served</h3><div id="services" class="bars"></div></div>
+      <div class="card">
+        <h3 class="q">Which countries? <span class="meta">(mapped nodes)</span></h3>
+        <div id="countries" class="bars"></div>
+        <p class="takeaway" id="tk-countries"></p>
       </div>
-    </section>
+      <div class="card">
+        <h3 class="q">Whose computers? <span class="meta">(hosting network)</span></h3>
+        <div id="orgs" class="bars"></div>
+        <p class="takeaway" id="tk-orgs"></p>
+      </div>
+    </div>
+  </section>
 
-    <aside class="side">
-      <section class="card">
-        <div class="card-head"><h2>Latest blocks</h2><span class="meta" id="blocks-meta"></span></div>
-        <ol id="blocks" class="blocks"></ol>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Mempool by fee rate</h2><span class="meta">vMB waiting</span></div>
+  <!-- ============ 3 GOSSIP ============ -->
+  <section class="chapter" id="gossip">
+    <p class="num">3</p>
+    <h2>A transaction spreads like gossip, and nobody knows who started it</h2>
+    <div class="prose">
+      <p>When you send bitcoin, your wallet hands the transaction to one node. That node checks it and tells its neighbours,
+        who tell theirs, and within seconds it's everywhere. Every node only knows <b>which neighbour told it</b>, never
+        who created it. There's no "from IP" field in a Bitcoin transaction, and nodes add small random delays on purpose so
+        timing doesn't give the sender away.</p>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h3 class="q">Try it: broadcast a transaction</h3>
+        <span class="badge">Simulation · not real nodes</span>
+      </div>
+      <div id="sim" role="img" aria-label="Simulated gossip network"></div>
+      <div class="simbar">
+        <button id="sim-go" type="button">Broadcast a transaction</button>
+        <p id="sim-out" class="simout">Press the button. The orange dot is a wallet somewhere; the ringed node is <b>yours</b>.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3 class="q">Real transactions arriving right now</h3><span class="meta">via Blockstream's nodes · newest first</span></div>
+      <div class="feedhead"><span>Transaction ID</span><span>Amount moved</span><span>Fee bid</span></div>
+      <ul id="txfeed" class="txfeed"></ul>
+      <p class="takeaway">Each row arrived through gossip exactly like the simulation. The <b>fee bid</b>, in
+        <span class="term" data-def="Satoshis per virtual byte. A satoshi is 0.00000001 BTC. Bigger transactions take more bytes, so fees are compared per byte, not per transaction.">sat/vB</span>,
+        is what the sender offers miners per byte of block space. Chapter 4 explains why that number matters.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4 MEMPOOL ============ -->
+  <section class="chapter" id="mempool">
+    <p class="num">4</p>
+    <h2 id="mp-title">The mempool is an auction for block space</h2>
+    <div class="prose">
+      <p>Transactions wait in the <span class="term" data-def="Memory pool: the waiting room of valid transactions that every node holds until a miner puts them in a block.">mempool</span>
+        until a miner includes them. A block only fits about <b>1 million virtual bytes</b>, so miners pick the highest
+        bidders first. The question every wallet asks is: <i>what's the lowest bid that still gets into the next block?</i></p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3 class="q">How much is waiting, at each bid level</h3>
         <div id="feehist" class="bars"></div>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Transactions arriving</h2><span class="meta">newest first</span></div>
-        <ul id="txfeed" class="txfeed"></ul>
-      </section>
-    </aside>
-
-    <section class="card">
-      <div class="card-head"><h2>Top countries</h2><span class="meta">clearnet nodes</span></div>
-      <div id="countries" class="bars"></div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h2>Top hosting networks</h2><span class="meta">by ASN</span></div>
-      <div id="orgs" class="bars"></div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h2>Node software</h2><span class="meta">all nodes</span></div>
-      <div id="clients" class="bars"></div>
-    </section>
-
-    <section class="card wide">
-      <div class="card-head">
-        <h2>Chain history, decoded from a local block index</h2>
-        <span class="meta" id="hist-meta"></span>
+        <p class="note">Bars show waiting volume in vMB. 1 vMB ≈ one block.</p>
       </div>
-      <div class="charts">
-        <figure><figcaption>Transactions per day</figcaption><div id="c-tx" class="chart"></div></figure>
-        <figure><figcaption>Estimated hashrate (EH/s, log scale)</figcaption><div id="c-hash" class="chart"></div></figure>
-        <figure><figcaption>Difficulty (log scale)</figcaption><div id="c-diff" class="chart"></div></figure>
-        <figure><figcaption>Blocks per day (target 144)</figcaption><div id="c-blocks" class="chart"></div></figure>
+      <div class="card">
+        <h3 class="q">What that means right now</h3>
+        <dl class="facts">
+          <div><dt>Waiting in total</dt><dd id="f-vsize">–</dd></div>
+          <div><dt>Backlog, if no one else sent anything</dt><dd id="f-backlog">–</dd></div>
+          <div><dt>Lowest bid in the next block (from the queue)</dt><dd id="f-cutoff">–</dd></div>
+          <div><dt>Blockstream's fee estimate for next block</dt><dd id="f-estimate">–</dd></div>
+        </dl>
+        <p class="takeaway" id="tk-mempool"></p>
       </div>
-      <details class="table-view">
-        <summary>View as table (per year)</summary>
-        <div id="hist-table"></div>
-      </details>
-    </section>
-  </main>
+    </div>
+  </section>
+
+  <!-- ============ 5 BLOCKS ============ -->
+  <section class="chapter" id="blocks">
+    <p class="num">5</p>
+    <h2>Every ~10 minutes, a miner wins the right to write the next page</h2>
+    <div class="prose">
+      <p>Miners race to solve a guessing puzzle. The winner bundles waiting transactions into a <b>block</b>, collects the
+        new-coin reward plus all the fees, and broadcasts it. The very first transaction in a block, the
+        <span class="term" data-def="The first transaction in every block. It creates the new bitcoin reward and pays it to the miner. Miners often write their name inside it.">coinbase</span>,
+        pays the miner, and most mining pools write their name inside it. That's where the names below come from.</p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <div class="card-head"><h3 class="q">Latest blocks</h3><span class="meta">height · who mined it · size</span></div>
+        <ol id="blocklist" class="blocks"></ol>
+      </div>
+      <div class="card">
+        <h3 class="q">Is a block overdue?</h3>
+        <p class="big" id="b-age">–</p>
+        <p class="takeaway" id="tk-age"></p>
+        <p class="note">Finding a block is like rolling dice: each second has the same small chance, so a long wait
+          doesn't make the next block "due". Averages come out at ~10 minutes because the
+          <span class="term" data-def="How hard the mining puzzle is. Every 2,016 blocks (~2 weeks) the network adjusts it so blocks keep arriving about every 10 minutes, no matter how much computing power joins or leaves.">difficulty</span>
+          adjusts every 2,016 blocks.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6 HISTORY ============ -->
+  <section class="chapter" id="history">
+    <p class="num">6</p>
+    <h2>17 years of Bitcoin, read straight off a node's hard drive</h2>
+    <div class="prose">
+      <p id="hist-lede">These charts come from the block index my own node left on my disk, a LevelDB database with one record
+        per block ever mined. I decoded it record by record (how is in the README).</p>
+    </div>
+    <div class="charts">
+      <figure class="card">
+        <figcaption><b>Computing power securing Bitcoin</b> <span class="meta">hashrate, EH/s, log scale</span></figcaption>
+        <div id="c-hash" class="chart"></div>
+        <p class="takeaway" id="tk-hash"></p>
+      </figure>
+      <figure class="card">
+        <figcaption><b>Blocks per day</b> <span class="meta">dashed line = 144, the 10-minute target</span></figcaption>
+        <div id="c-blocks" class="chart"></div>
+        <p class="takeaway">Hashrate grew by trillions of times, yet blocks still come about 144 a day. That's the
+          difficulty adjustment at work. Days above the line are when new machines joined faster than the next adjustment.</p>
+      </figure>
+      <figure class="card">
+        <figcaption><b>Transactions per day</b></figcaption>
+        <div id="c-tx" class="chart"></div>
+        <p class="takeaway" id="tk-tx"></p>
+      </figure>
+      <figure class="card">
+        <figcaption><b>Milestones marked on the charts</b></figcaption>
+        <dl class="events">
+          <div><dt>H1–H4</dt><dd><b>Halvings</b>, every 210,000 blocks (~4 years). The new-coin reward per block drops by half: 50 → 25 → 12.5 → 6.25 → 3.125 BTC. That's why the supply stops at 21 million.</dd></div>
+          <div><dt>SegWit</dt><dd><b>2017.</b> Moved signatures to a separate part of the transaction, which fitted more transactions per block and fixed a long-standing bug.</dd></div>
+          <div><dt>Taproot</dt><dd><b>2021.</b> Made complex spending conditions look like ordinary payments, for privacy and efficiency.</dd></div>
+        </dl>
+      </figure>
+    </div>
+    <details class="table-view card"><summary>View the history as a table (per year)</summary><div id="hist-table"></div></details>
+  </section>
+
+  <!-- ============ 7 SOFTWARE ============ -->
+  <section class="chapter" id="software">
+    <p class="num">7</p>
+    <h2 id="sw-title">Nobody can force an upgrade</h2>
+    <div class="prose">
+      <p>There's no auto-update for Bitcoin. Every operator chooses which software to run and when to upgrade, which is
+        why many versions run side by side. Rule changes like SegWit and Taproot only take effect once enough of the
+        network chooses to adopt them.</p>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3 class="q">What reachable nodes run</h3>
+        <div id="clients" class="bars"></div>
+        <p class="takeaway" id="tk-clients"></p>
+      </div>
+      <div class="card">
+        <h3 class="q">What this page can't tell you</h3>
+        <ul class="limits">
+          <li><b>Who sent any transaction, or where.</b> Bitcoin doesn't record it (chapter 3).</li>
+          <li><b>Nodes behind home routers.</b> Only reachable nodes are counted (chapter 1).</li>
+          <li><b>Where Tor and I2P nodes are.</b> They have no public IP address.</li>
+          <li><b>Where miners physically are.</b> A block's pool name says who, not where.</li>
+          <li><b>Exact locations.</b> IP geolocation is accurate to about city level, and a cloud server sits wherever its data centre is.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <footer class="foot">
-    <p>
-      <strong>How to read this:</strong> dots are reachable nodes found by the Bitnodes crawler and placed by IP
-      geolocation; Tor and I2P nodes have no IP and are counted but not mapped. Transactions carry no location, so
-      the live feed is not on the map. Live data: <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Blockstream Esplora API</a>.
-      Nodes: <a href="https://bitnodes.io">Bitnodes</a>.
-      <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0).
+    <p><b>How this is built.</b> Node list: the <a href="https://bitnodes.io">Bitnodes</a> crawler, which connects to every
+      reachable node it can find and asks each one for more addresses. Refreshed hourly by a GitHub Action, with IPs placed offline using
+      <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0). No node addresses are published here.
+      Live data: <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Blockstream Esplora API</a>.
       History: decoded from Bitcoin Core's <code>blocks/index</code> LevelDB.
-    </p>
+      Code and the full story: <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map">github.com/sunny-dubey/bitcoin-reachable-nodes-map</a>.</p>
   </footer>
+
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 </div>
 
