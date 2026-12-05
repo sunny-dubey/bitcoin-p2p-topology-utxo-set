@@ -363,3 +363,77 @@ h2 .n { display: none; }
 .foot { max-width: 1160px; margin-top: 64px; }
 @media (max-width: 860px) { .tile + .tile { border-left: 0; border-top: 1px solid var(--border); } .hero { padding-top: 40px; } }
 @media (max-width: 600px) { .frow { grid-template-columns: 22px 90px 1fr; } }
+
+/* ===== v4 classic: printed journal at night =====
+ * Serif text (Source Serif 4), mono only for hex and data, hairline rules instead of boxes,
+ * warm ink on black, Bitcoin orange kept for the mark, map bubbles and actions.
+ */
+.viz-root {
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --text-primary: #ece7de;
+  --text-secondary: #9d978c;
+  --border: #2b2a27;
+  --highlight: #3a3833;
+  --grid: rgba(236, 231, 222, 0.07);
+  --surface-1: transparent;
+  background: var(--page);
+}
+body { font: 17px/1.6 var(--serif); font-optical-sizing: auto; }
+code { background: none; padding: 0; color: #d9d3c7; }
+
+/* hero: centred title page with a double rule */
+.hero { padding: 72px 0 0; }
+.hero h1 { font: 600 clamp(34px, 5vw, 54px)/1.05 var(--serif); letter-spacing: -0.015em; gap: 20px; }
+.btc { width: 46px; height: 46px; font: 700 27px var(--serif); }
+.lede { font-size: 19px; font-style: italic; color: #bdb6aa; max-width: 680px; line-height: 1.5; }
+.updated { font-size: 12px; justify-content: center; color: var(--text-secondary); }
+.tiles { background: none; border: 0; border-top: 3px double var(--highlight); border-bottom: 1px solid var(--border); border-radius: 0; }
+.tile { padding: 20px 16px; }
+.tile .label { font: italic 15px var(--serif); color: var(--text-secondary); }
+.tile .value { font: 600 clamp(28px, 3.4vw, 38px) var(--serif); letter-spacing: -0.01em; font-variant-numeric: lining-nums tabular-nums; }
+.hero .src { margin-top: 14px; }
+
+/* sections */
+.sec { padding-top: 64px; }
+.sec > h2 { font: 600 30px/1.15 var(--serif); letter-spacing: -0.01em; border-top: 1px solid var(--border); padding-top: 30px; margin-bottom: 8px; }
+.lead { font-size: 17px; color: #b9b2a6; max-width: 720px; }
+h3 { font: 600 18px var(--serif); margin-bottom: 12px; }
+.src { font: italic 14px var(--serif); }
+.src code { font-style: normal; font-size: 12px; }
+.caption { font: italic 15px var(--serif); }
+
+/* boxes become ruled frames */
+.card, .tile { background: none; border-radius: 0; }
+.card { border: 1px solid var(--border); padding: 20px 22px; }
+.tiles .tile { border: 0; }
+.tiles .tile + .tile { border-left: 1px solid var(--border); }
+.toplocs { font-size: 15px; }
+.bar, .pair { font-size: 15px; }
+.legend, .glegend { font-size: 14px; }
+
+/* controls: rectangular, printed-label feel */
+.simbar button, .gossip-controls button, #an-go, .chip { border-radius: 2px; }
+.gossip-controls button, #an-go, .simbar button { font-family: var(--serif); font-weight: 600; font-size: 15px; }
+.gossip-controls button { background: none; border: 1px solid var(--highlight); }
+.gossip-controls button:hover { background: rgba(236,231,222,.05); }
+.gossip-controls button.primary { border: 0; }
+.chip { background: none; border-color: var(--highlight); }
+.chip.on { background: var(--brand); border-color: var(--brand); }
+.an-inputs label { font: italic 14px var(--serif); }
+.an-inputs input { border-radius: 2px; background: #0e0e0d; }
+.badge { font: italic 13px var(--serif); border-radius: 2px; }
+.gossip-side h3 { font: 600 16px var(--serif); }
+.gossip-side { border-left-color: var(--border); }
+.gossip-controls { border-top-color: var(--border); }
+.seg { border-radius: 2px; background: none; }
+.res { font-size: 15px; }
+
+/* tables: ruled rows, serif text, mono keys */
+.flow { font-size: 14px; }
+.frow .fn { font: 15px var(--serif); }
+.kt { font-size: 15px; }
+.kt thead th { font: italic 14px var(--serif); color: var(--text-secondary); border-bottom: 1px solid var(--highlight); }
+.kt th, .kt td { border-bottom-color: var(--border); }
+.tooltip { font-family: var(--serif); font-size: 14px; border-radius: 2px; background: #121211; }
+
+.foot { border-top: 3px double var(--highlight); font: italic 15px var(--serif); }
