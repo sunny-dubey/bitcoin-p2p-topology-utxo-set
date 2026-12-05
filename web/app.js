@@ -523,3 +523,21 @@ d3.json("data/nodes.json").then((n) => { renderNodes(n); return drawMap(n); }).c
 d3.json("data/chainstate.json").then(renderChainstate).catch((e) => console.error(e));
 initGossip();
 AN.init().catch((e) => console.error(e));
+
+/* ---------- light / dark toggle (choice saved in localStorage) ---------- */
+(() => {
+  const btn = document.getElementById("theme"), root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const apply = t => {
+    root.dataset.theme = t;
+    const next = t === "dark" ? "light" : "dark";
+    btn.textContent = t === "dark" ? "☀" : "☾";
+    btn.setAttribute("aria-label", `Switch to ${next} mode`); btn.title = `Switch to ${next} mode`;
+    if (meta) meta.content = t === "dark" ? "#0a0a0b" : "#f6f4ef";
+  };
+  apply(root.dataset.theme === "light" ? "light" : "dark");
+  btn.addEventListener("click", () => {
+    const t = root.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", t); apply(t);
+  });
+})();

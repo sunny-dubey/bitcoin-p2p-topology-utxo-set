@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="dark light">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark";</script>
   <meta name="theme-color" content="#0a0a0b">
   <title>Bitcoin P2P Topology &amp; UTXO Set</title>
   <meta name="description" content="Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what the UTXO set (Bitcoin Core chainstate) contains.">
@@ -16,6 +17,7 @@
 <div class="viz-root">
 
   <header class="hero">
+    <button id="theme" class="theme-btn" type="button" aria-label="Switch to light mode" title="Switch to light mode">☀</button>
     <h1><span class="btc" aria-hidden="true">₿</span>Bitcoin P2P Topology &amp; UTXO Set</h1>
     <p class="lede">Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what the UTXO set (Bitcoin Core chainstate) contains.</p>
     <p class="updated" id="updated">Nodes: updated every hour · Chainstate: fixed snapshot through block 978,769 (4 Dec 2026)</p>
