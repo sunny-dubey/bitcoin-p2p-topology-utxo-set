@@ -6,10 +6,10 @@ Where Bitcoin nodes that accept incoming connections are, how they connect, how 
 
 ## What it shows
 
-1. **Busiest locations:** reachable nodes, geolocated, combined into bubbles that split as you zoom.
+1. **Node density by geo-IP:** reachable nodes, geolocated, combined into bubbles that split as you zoom.
 2. **How nodes connect:** reachable nodes by network: Tor, I2P, IPv4, IPv6.
 3. **Gossip protocol:** a simulation of `inv` / `getdata` propagation.
-4. **Chainstate visualizer:** the UTXO set at block 978,770, decoded from my Bitcoin Core node.
+4. **Chainstate visualizer:** the UTXO set through block 978,769, decoded from my Bitcoin Core node.
 
 Node data refreshes hourly via GitHub Actions; the chainstate is a fixed snapshot.
 
