@@ -44,7 +44,10 @@ async function drawMap(nodes) {
   const proj = d3.geoNaturalEarth1().fitExtent([[4, 4], [W - 4, H - 4]], { type: "Sphere" });
   const pts = nodes.points.map(([lat, lon, n, city, cc]) => { const [x, y] = proj([lon, lat]); return { x, y, n, city, cc }; });
   const maxN = d3.sum(pts, (p) => p.n);
+  const narrow = () => el.clientWidth < 600;
   const r = d3.scaleSqrt().domain([1, maxN / 6]).range([5, 34]).clamp(true);
+  const rS = (n) => (narrow() ? 4 + (r(n) - 5) * 0.55 : r(n));   // screen-px radius; smaller range on phones
+  const px = () => el.clientWidth / W;                           // screen px per map unit
 
   const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio", "xMidYMid meet");
   const g = svg.append("g");
@@ -53,7 +56,7 @@ async function drawMap(nodes) {
   let k = 1;
 
   function cluster() {
-    const size = CELL / k, cells = new Map();
+    const s = px(), size = (narrow() ? 30 : CELL) / (k * s), cells = new Map();
     for (const p of pts) {
       const key = `${Math.floor(p.x / size)},${Math.floor(p.y / size)}`;
       const c = cells.get(key) || { n: 0, sx: 0, sy: 0, places: [] };
@@ -79,16 +82,20 @@ async function drawMap(nodes) {
       .on("mouseleave", hideTip)
       .on("click", (e, d) => svg.transition().duration(600).call(zoom.transform,
         d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.min(k * 3, 24)).translate(-d.x, -d.y)));
-    bub.select("circle").attr("r", (d) => r(d.n) / k).attr("stroke-width", 1.5 / k);
-    bub.select("text").text((d) => (r(d.n) >= 9 ? fmt.int(d.n) : "")).attr("font-size", 11 / k);
+    bub.select("circle").attr("r", (d) => rS(d.n) / (k * s)).attr("stroke-width", 1.5 / (k * s));
+    bub.select("text").text((d) => (rS(d.n) >= 9 ? fmt.int(d.n) : "")).attr("font-size", (narrow() ? 10 : 11) / (k * s));
   }
 
-  const zoom = d3.zoom().scaleExtent([1, 24]).on("zoom", ({ transform }) => {
+  // touch: one finger scrolls the page, two fingers pinch/pan the map; tap a bubble to zoom in
+  const zoom = d3.zoom().scaleExtent([1, 24])
+    .filter((e) => (e.type.startsWith("touch") ? e.touches.length > 1 : (!e.ctrlKey || e.type === "wheel") && !e.button))
+    .on("zoom", ({ transform }) => {
     g.attr("transform", transform);
     if (Math.abs(transform.k - k) / k > 0.15) { k = transform.k; cluster(); }
   }).on("end", ({ transform }) => { k = transform.k; cluster(); });
-  svg.call(zoom);
+  svg.call(zoom).style("touch-action", "pan-y pinch-zoom");
   cluster();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(cluster, 200); });
 }
 
 function renderNodes(n) {

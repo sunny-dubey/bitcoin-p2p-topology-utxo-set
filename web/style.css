@@ -637,3 +637,14 @@ h3 { margin-bottom: 8px; }
   .simstats { width: 100%; }
 }
 @media (max-width: 600px) { .kt tr > td:nth-child(2):last-child { grid-column: 1 / -1; } }
+
+/* ===== v13: phone touch targets ===== */
+@media (max-width: 600px) {
+  .chip { min-height: 40px; padding: 8px 12px; }
+  #an-go, .gossip-controls button { min-height: 44px; padding: 10px 16px; }
+  .theme-btn { width: 40px; height: 40px; }
+  .an-inputs input { font-size: 16px; padding: 10px; }   /* 16px stops iOS zooming on focus */
+  .speed input { width: 140px; }
+  .foot { gap: 12px 18px; }
+  .foot a { padding: 6px 0; display: inline-block; }
+}
