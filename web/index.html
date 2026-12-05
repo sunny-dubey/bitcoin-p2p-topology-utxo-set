@@ -47,14 +47,38 @@
   <section class="sec">
     <h2><span class="n">3</span>Gossip protocol</h2>
     <p class="lead">A node announces a new transaction's hash (<code>inv</code>), peers request it (<code>getdata</code>), validate it, and repeat. The transaction carries no IP address.</p>
-    <div class="card">
-      <div class="cardhead"><span class="badge">Simulation</span></div>
-      <div id="sim" role="img" aria-label="Simulated propagation of one transaction through 42 nodes"></div>
-      <div class="simbar">
-        <button id="sim-go" type="button">Broadcast a transaction</button>
-        <span id="sim-out" class="simout"></span>
+    <div class="card gossip">
+      <div class="gossip-main">
+        <div class="cardhead">
+          <div class="glegend">
+            <span><i class="lg-node unaware"></i>hasn't heard</span>
+            <span><i class="lg-node invonly"></i>got inv only</span>
+            <span><i class="lg-node hastx"></i>has tx</span>
+            <span><i class="lg-msg inv"></i>inv (hash only)</span>
+            <span><i class="lg-msg getdata"></i>getdata</span>
+            <span><i class="lg-msg tx"></i>tx (full transaction)</span>
+          </div>
+          <span class="badge">Simulation</span>
+        </div>
+        <div id="sim" role="img" aria-label="Simulated inv, getdata and tx messages spreading one transaction through 42 nodes"></div>
+        <div id="ramp" class="ramp" hidden><span>early</span><i></i><span>late</span></div>
+      </div>
+      <div class="gossip-side">
+        <h3>One hop, up close</h3>
+        <div id="hop"></div>
+        <h3>Observed node</h3>
+        <ol id="obslog" class="obslog"></ol>
+      </div>
+      <div class="gossip-controls">
+        <button id="sim-go" type="button" class="primary">▶ Broadcast</button>
+        <button id="sim-pause" type="button" aria-label="Pause">⏸ Pause</button>
+        <button id="sim-step" type="button">Step</button>
+        <label class="speed">Speed <input id="sim-speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+        <label class="toggle"><input id="sim-delays" type="checkbox" checked><span></span>Random delays</label>
+        <span id="sim-stats" class="simstats"></span>
       </div>
     </div>
+    <p class="caption">Toggle random delays off: arrival times form a ripple around the origin. With delays on (Bitcoin Core's default), the ripple is noise.</p>
     <p class="src">Simulation · messages: <a href="https://developer.bitcoin.org/reference/p2p_networking.html">P2P protocol reference</a></p>
   </section>
 
@@ -77,7 +101,7 @@
         <div id="cs-year" class="chart"></div>
       </div>
     </div>
-    <p class="src">Source: the <code>chainstate</code> folder in Bitcoin Core's data directory: macOS <code>~/Library/Application Support/Bitcoin/chainstate</code> · Linux <code>~/.bitcoin/chainstate</code> · Windows <code>%LOCALAPPDATA%\Bitcoin\chainstate</code> · decoded with <a href="https://github.com/sunny-dubey/bitcoin-reachable-nodes-map/blob/main/decoder/decode_chainstate.py"><code>decode_chainstate.py</code></a></p>
+    <p class="src">Source: the <code>chainstate</code> folder in Bitcoin Core's data directory: macOS <code>~/Library/Application Support/Bitcoin/chainstate</code> · Linux <code>~/.bitcoin/chainstate</code> · Windows <code>%LOCALAPPDATA%\Bitcoin\chainstate</code></p>
   </section>
 
   <footer class="foot">

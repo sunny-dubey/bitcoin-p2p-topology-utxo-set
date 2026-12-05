@@ -107,88 +107,223 @@ function renderNodes(n) {
       <span class="val">${fmt.int(v)} <small>${fmt.pct(v / n.total)}</small></span></div>`).join("");
 }
 
-/* ---------- 3. gossip simulation ---------- */
-function makeSim() {
-  const el = $("sim");
-  const W = 900, H = 320, N = 42;
+/* ---------- 3. gossip protocol simulation (event-driven) ----------
+ * One run is pre-computed as a list of timed messages, then played back by time.
+ * Model (simplified Bitcoin Core behaviour):
+ *  - a node that has the tx announces its txid (inv) to every peer not known to have it,
+ *    each after a random delay (exponential, mean 2 s, like Core's outbound trickle) or 0 if delays are off
+ *  - a node receiving an inv it hasn't seen or requested replies getdata; the sender replies tx
+ *  - duplicate invs (tx already held or already requested) are ignored
+ *  - a peer that announced the tx, or sent it, is remembered and never announced to
+ */
+function initGossip() {
+  const W = 900, H = 360, N = 42, MEAN_DELAY = 2.0, VALIDATE = 0.01, TX_EXTRA = 0.02, REAL_RUN_S = 14;
   const rand = d3.randomLcg(7);
   const nodes = [];
   while (nodes.length < N) {
-    const p = { x: 30 + rand() * (W - 60), y: 25 + rand() * (H - 50) };
-    if (nodes.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 56)) nodes.push(p);
+    const p = { x: 30 + rand() * (W - 60), y: 28 + rand() * (H - 56) };
+    if (nodes.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 58)) nodes.push(p);
   }
-  nodes.forEach((p, i) => (p.id = i));
+  nodes.forEach((p, i) => (p.id = i + 1));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const you = nodes.reduce((a, b) => (dist(b, { x: W * 0.8, y: H / 2 }) < dist(a, { x: W * 0.8, y: H / 2 }) ? b : a));
   const seen = new Set(), edges = [];
   const link = (a, b) => {
-    const key = a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`;
-    if (a !== b && !seen.has(key)) { seen.add(key); edges.push({ a, b, len: dist(a, b) }); }
+    const k = a.id < b.id ? `${a.id}-${b.id}` : `${b.id}-${a.id}`;
+    if (a !== b && !seen.has(k)) { seen.add(k); edges.push({ a, b, k, lat: 0.03 + dist(a, b) / 3000 }); }
   };
   for (const p of nodes) {
     [...nodes].sort((a, b) => dist(a, p) - dist(b, p)).slice(1, 4).forEach((q) => link(p, q));
     link(p, nodes[Math.floor(rand() * N)]);
   }
-  const nbrs = new Map(nodes.map((p) => [p, []]));
-  for (const e of edges) { nbrs.get(e.a).push(e); nbrs.get(e.b).push(e); }
+  const peers = new Map(nodes.map((p) => [p, []]));
+  for (const e of edges) { peers.get(e.a).push({ peer: e.b, e }); peers.get(e.b).push({ peer: e.a, e }); }
+  const edgeOf = (a, b) => peers.get(a).find((x) => x.peer === b).e;
 
-  const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`);
-  const eSel = svg.append("g").selectAll("line").data(edges).join("line").attr("class", "edge")
-    .attr("x1", (e) => e.a.x).attr("y1", (e) => e.a.y).attr("x2", (e) => e.b.x).attr("y2", (e) => e.b.y);
-  const packets = svg.append("g");
-  const nSel = svg.append("g").selectAll("circle").data(nodes).join("circle")
-    .attr("class", (p) => "simnode" + (p === you ? " you" : "")).attr("cx", (p) => p.x).attr("cy", (p) => p.y)
-    .attr("r", (p) => (p === you ? 9 : 6));
-  svg.append("text").attr("class", "simlabel").attr("x", you.x).attr("y", you.y - 16).attr("text-anchor", "middle").text("observed node");
-  const originLbl = svg.append("text").attr("class", "simlabel").attr("text-anchor", "middle").style("opacity", 0).text("origin");
-
-  let running = false;
-  return function broadcast() {
-    if (running) return;
-    running = true;
-    const SLOW = 6;
-    const far = nodes.filter((p) => dist(p, you) > W * 0.4);
-    const origin = far[Math.floor(Math.random() * far.length)];
-    const delay = new Map(edges.map((e) => [e, 0.02 + e.len / 2500 + Math.random() * 0.45]));
-    const t = new Map(nodes.map((p) => [p, Infinity])), from = new Map(), done = new Set();
-    t.set(origin, 0);
-    while (done.size < N) {
-      let u = null;
-      for (const p of nodes) if (!done.has(p) && (u === null || t.get(p) < t.get(u))) u = p;
-      done.add(u);
-      for (const e of nbrs.get(u)) {
-        const v = e.a === u ? e.b : e.a, nt = t.get(u) + delay.get(e);
-        if (nt < t.get(v)) { t.set(v, nt); from.set(v, u); }
+  /* ---- discrete-event simulation of one broadcast ---- */
+  function simulate(origin, delaysOn) {
+    const q = [];                                   // events sorted by time
+    const push = (ev) => { let i = q.length; while (i > 0 && q[i - 1].t > ev.t) i--; q.splice(i, 0, ev); };
+    const st = new Map(nodes.map((p) => [p, { hasTx: null, reqAt: null, reqFrom: null, known: new Set() }]));
+    const msgs = [], obs = [];
+    const expo = () => -Math.log(1 - Math.random()) * MEAN_DELAY;
+    const announce = (n, t) => {
+      for (const { peer } of peers.get(n)) {
+        if (st.get(n).known.has(peer)) continue;
+        push({ t: t + (delaysOn ? expo() : 0), kind: "sendinv", from: n, to: peer });
+      }
+    };
+    st.get(origin).hasTx = 0;
+    announce(origin, 0);
+    while (q.length) {
+      const ev = q.shift();
+      const { from, to, t } = ev;
+      if (ev.kind === "sendinv") {
+        if (st.get(from).known.has(to)) continue;      // peer announced it to us meanwhile: skip
+        st.get(from).known.add(to);
+        const m = { type: "inv", from, to, t0: t, t1: t + edgeOf(from, to).lat, dup: false };
+        msgs.push(m);
+        push({ t: m.t1, kind: "inv", from, to, m });
+      } else if (ev.kind === "inv") {
+        const s = st.get(to);
+        s.known.add(from);
+        const dup = s.hasTx !== null || s.reqAt !== null;
+        ev.m.dup = dup;
+        if (to === you) obs.push({ t, peer: from, requested: !dup });
+        if (dup) continue;
+        s.reqAt = t; s.reqFrom = from;
+        const m = { type: "getdata", from: to, to: from, t0: t, t1: t + edgeOf(from, to).lat };
+        msgs.push(m);
+        push({ t: m.t1, kind: "getdata", from: to, to: from, m });
+      } else if (ev.kind === "getdata") {
+        const m = { type: "tx", from: to, to: from, t0: t, t1: t + edgeOf(from, to).lat + TX_EXTRA };
+        msgs.push(m);
+        push({ t: m.t1, kind: "tx", from: to, to: from, m });
+      } else if (ev.kind === "tx") {
+        const s = st.get(to);
+        if (s.hasTx !== null) continue;
+        s.hasTx = t;
+        s.known.add(from);
+        announce(to, t + VALIDATE);
       }
     }
-    let hops = 0; for (let p = you; p !== origin; p = from.get(p)) hops++;
-    const via = from.get(you);
+    const end = d3.max(msgs, (m) => m.t1) || 1;
+    return { origin, delaysOn, msgs, obs, st, end };
+  }
 
-    nSel.classed("got", false).classed("first", false);
-    eSel.classed("hot", false);
-    packets.selectAll("*").remove();
-    originLbl.attr("x", origin.x).attr("y", origin.y - 14).style("opacity", 1);
-    $("sim-out").textContent = "Propagating…";
+  /* ---- drawing ---- */
+  const svg = d3.select("#sim").append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  const eSel = svg.append("g").selectAll("line").data(edges).join("line").attr("class", "edge")
+    .attr("x1", (e) => e.a.x).attr("y1", (e) => e.a.y).attr("x2", (e) => e.b.x).attr("y2", (e) => e.b.y);
+  const msgLayer = svg.append("g");
+  const nSel = svg.append("g").selectAll("circle").data(nodes).join("circle").attr("class", "simnode")
+    .attr("cx", (p) => p.x).attr("cy", (p) => p.y).attr("r", (p) => (p === you ? 9 : 6.5));
+  svg.append("circle").attr("class", "youring").attr("cx", you.x).attr("cy", you.y).attr("r", 13);
+  svg.append("text").attr("class", "simlabel").attr("x", you.x).attr("y", you.y - 19).attr("text-anchor", "middle").text("observed node");
+  const originLbl = svg.append("text").attr("class", "simlabel").attr("text-anchor", "middle").style("opacity", 0).text("origin");
+  const ramp = d3.scaleSequential(d3.interpolateRgb("#ffd59e", "#7a3a05"));
 
-    for (const p of nodes) {
-      if (p === origin) continue;
-      const u = from.get(p), e = nbrs.get(p).find((x) => x.a === u || x.b === u);
-      packets.append("circle").attr("class", "packet").attr("r", 3.5).attr("cx", u.x).attr("cy", u.y).style("opacity", 0)
-        .transition().delay(t.get(u) * 1000 * SLOW).duration(0).style("opacity", 1)
-        .transition().duration(delay.get(e) * 1000 * SLOW).ease(d3.easeLinear).attr("cx", p.x).attr("cy", p.y)
-        .on("end", function () {
-          d3.select(this).remove();
-          nSel.filter((q) => q === p).classed("got", true);
-          eSel.filter((x) => x === e).classed("hot", true);
-          if (p === you) {
-            nSel.filter((q) => q === via).classed("first", true);
-            $("sim-out").textContent = `Received after ${t.get(you).toFixed(2)} s via the dashed-ring peer. The origin was ${hops} hops away.`;
-          }
-        });
+  /* one-hop sequence diagram */
+  const HW = 280, HH = 150, AX = 46, BX = 234, ROWS = [52, 88, 124];
+  const hop = d3.select("#hop").append("svg").attr("viewBox", `0 0 ${HW} ${HH}`);
+  const hopA = hop.append("text").attr("class", "hoplbl").attr("x", AX).attr("y", 16).attr("text-anchor", "middle").text("A");
+  const hopB = hop.append("text").attr("class", "hoplbl").attr("x", BX).attr("y", 16).attr("text-anchor", "middle").text("B");
+  hop.append("line").attr("class", "lifeline").attr("x1", AX).attr("x2", AX).attr("y1", 24).attr("y2", HH - 6);
+  hop.append("line").attr("class", "lifeline").attr("x1", BX).attr("x2", BX).attr("y1", 24).attr("y2", HH - 6);
+  const hopRows = ["inv", "getdata", "tx"].map((type, i) => {
+    const g = hop.append("g").attr("class", `hoprow ${type}`);
+    const [x1, x2] = type === "getdata" ? [BX, AX] : [AX, BX];
+    g.append("line").attr("class", "track").attr("x1", x1).attr("x2", x2).attr("y1", ROWS[i]).attr("y2", ROWS[i]);
+    const prog = g.append("line").attr("class", "prog").attr("x1", x1).attr("x2", x1).attr("y1", ROWS[i]).attr("y2", ROWS[i]);
+    const head = g.append("path").attr("class", "head");
+    g.append("text").attr("class", "hoptype").attr("x", (AX + BX) / 2).attr("y", ROWS[i] - 7).attr("text-anchor", "middle")
+      .text(type === "inv" ? "inv (txid)" : type === "tx" ? "tx (full data)" : "getdata");
+    return { type, x1, x2, y: ROWS[i], g, prog, head };
+  });
+
+  /* ---- playback state ---- */
+  let run = null, t = 0, playing = false, last = null, focus = null;
+  const speedEl = $("sim-speed"), delaysEl = $("sim-delays"), pauseBtn = $("sim-pause");
+  const rate = () => (run ? run.end / REAL_RUN_S : 1) * +speedEl.value;
+
+  function pickFocus() {
+    if (focus && focus.tx && focus.tx.t1 > t) return focus;            // keep until its tx lands
+    const gd = run.msgs.filter((m) => m.type === "getdata" && m.t0 <= t);
+    if (!gd.length) return focus && focus.inv.t0 <= t ? focus : null;
+    const g = gd[gd.length - 1];
+    const inv = run.msgs.find((m) => m.type === "inv" && m.from === g.to && m.to === g.from && !m.dup);
+    const tx = run.msgs.find((m) => m.type === "tx" && m.from === g.to && m.to === g.from);
+    return { inv, getdata: g, tx, a: g.to, b: g.from };
+  }
+
+  function render() {
+    if (!run) return;
+    const done = t >= run.end;
+    // nodes
+    nSel.attr("class", (p) => {
+      const s = run.st.get(p);
+      if (s.hasTx !== null && s.hasTx <= t) return "simnode hastx";
+      if (s.reqAt !== null && s.reqAt <= t) return "simnode invonly";
+      return "simnode";
+    }).style("fill", (p) => {
+      const s = run.st.get(p);
+      return done && s.hasTx !== null ? ramp(s.hasTx / run.end) : null;
+    });
+    $("ramp").hidden = !done;
+    // edges that carried the full tx
+    const carried = new Set(run.msgs.filter((m) => m.type === "tx" && m.t1 <= t).map((m) => edgeOf(m.from, m.to).k));
+    eSel.classed("hot", (e) => carried.has(e.k));
+    // messages in flight (+ duplicate invs fading at the receiver)
+    const FADE = run.end * 0.04;
+    const live = run.msgs.filter((m) => (m.t0 <= t && t < m.t1) || (m.dup && m.t1 <= t && t < m.t1 + FADE));
+    msgLayer.selectAll("path").data(live, (m) => `${m.type}${m.from.id}-${m.to.id}`).join("path")
+      .attr("class", (m) => `msg ${m.type}${m.dup && t >= m.t1 ? " dup" : ""}`)
+      .attr("d", (m) => (m.type === "tx" ? "M-4.5,-4.5h9v9h-9z" : "M-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0"))
+      .attr("transform", (m) => {
+        const f = Math.min(1, (t - m.t0) / (m.t1 - m.t0));
+        return `translate(${m.from.x + (m.to.x - m.from.x) * f},${m.from.y + (m.to.y - m.from.y) * f})`;
+      })
+      .style("opacity", (m) => (m.dup && t >= m.t1 ? 1 - (t - m.t1) / FADE : 1));
+    // counters
+    const sent = (type) => run.msgs.filter((m) => m.type === type && m.t0 <= t).length;
+    const reached = nodes.filter((p) => { const s = run.st.get(p); return s.hasTx !== null && s.hasTx <= t; }).length;
+    $("sim-stats").textContent = `Reached ${reached}/${N} · inv ${sent("inv")} · getdata ${sent("getdata")} · tx ${sent("tx")}`;
+    // observed node log
+    const seenObs = run.obs.filter((o) => o.t <= t);
+    const ys = run.st.get(you);
+    let html = seenObs.map((o) => `<li class="${o.requested ? "ok" : "no"}"><span>peer #${o.peer.id}</span><span>inv</span>` +
+      `<span>at ${o.t.toFixed(2)} s</span><b>${o.requested ? "✓" : "✗"}</b></li>`).join("");
+    if (ys.hasTx !== null && ys.hasTx <= t) html += `<li class="final">requested from #${ys.reqFrom.id} only</li>`;
+    $("obslog").innerHTML = html;
+    // one hop, up close
+    focus = pickFocus();
+    if (focus) {
+      hopA.text(`#${focus.a.id}${focus.a === you ? " (observed)" : ""}`);
+      hopB.text(`#${focus.b.id}${focus.b === you ? " (observed)" : ""}`);
+      for (const r of hopRows) {
+        const m = focus[r.type];
+        const f = !m ? 0 : t <= m.t0 ? 0 : Math.min(1, (t - m.t0) / (m.t1 - m.t0));
+        const x = r.x1 + (r.x2 - r.x1) * f, dir = Math.sign(r.x2 - r.x1);
+        r.prog.attr("x2", x);
+        r.head.attr("d", f > 0 ? `M${x},${r.y}l${-7 * dir},-4v8z` : "");
+        r.g.classed("active", f > 0 && f < 1).classed("done", f >= 1);
+      }
     }
-    nSel.filter((p) => p === origin).classed("got", true);
-    setTimeout(() => { running = false; }, d3.max(nodes, (p) => t.get(p)) * 1000 * SLOW + 300);
-  };
+  }
+
+  function frame(now) {
+    if (!playing) { last = null; return; }
+    if (last !== null) t = Math.min(run.end * 1.001, t + ((now - last) / 1000) * rate());
+    last = now;
+    render();
+    if (t >= run.end * 1.001) { playing = false; pauseBtn.textContent = "⏸ Pause"; render(); return; }
+    requestAnimationFrame(frame);
+  }
+  const play = () => { if (!run) return; playing = true; pauseBtn.textContent = "⏸ Pause"; requestAnimationFrame(frame); };
+  const pause = () => { playing = false; pauseBtn.textContent = "▶ Play"; };
+
+  function start(origin) {
+    run = simulate(origin, delaysEl.checked);
+    t = 0; focus = null;
+    originLbl.attr("x", origin.x).attr("y", origin.y - 14).style("opacity", 1);
+    render();
+    play();
+  }
+  const newOrigin = () => { const far = nodes.filter((p) => dist(p, you) > W * 0.4); return far[Math.floor(Math.random() * far.length)]; };
+
+  $("sim-go").addEventListener("click", () => start(newOrigin()));
+  pauseBtn.addEventListener("click", () => { if (!run) return; if (playing) pause(); else { if (t >= run.end) t = 0; play(); } });
+  $("sim-step").addEventListener("click", () => {
+    if (!run) start(newOrigin());
+    pause();
+    const next = d3.min(run.msgs.flatMap((m) => [m.t0, m.t1]).filter((x) => x > t + 1e-9));
+    t = next ?? run.end * 1.001;
+    render();
+  });
+  delaysEl.addEventListener("change", () => { if (run) start(run.origin); });
+
+  // idle state: show the hop diagram's three steps
+  for (const r of hopRows) r.g.classed("done", false);
 }
 
 /* ---------- 4. chainstate ---------- */
@@ -259,4 +394,4 @@ function renderChainstate(c) {
 /* ---------- boot ---------- */
 d3.json("data/nodes.json").then((n) => { renderNodes(n); return drawMap(n); }).catch((e) => console.error(e));
 d3.json("data/chainstate.json").then(renderChainstate).catch((e) => console.error(e));
-$("sim-go").addEventListener("click", makeSim());
+initGossip();
