@@ -612,3 +612,27 @@ h3 { margin-bottom: 8px; }
 :root[data-theme="light"] #hop .lifeline { stroke: #8f897d; }
 :root[data-theme="light"] .card, :root[data-theme="light"] .tiles { border-color: #c9c3b6; }
 :root[data-theme="light"] .kt th, :root[data-theme="light"] .kt td, :root[data-theme="light"] .frow { border-bottom-color: #d6d0c4; }
+
+/* ===== v12: phones ===== */
+@media (max-width: 600px) {
+  .viz-root { padding-left: 16px; padding-right: 16px; }
+  .hero { padding-top: 52px; }
+  .hero h1 { font-size: 24px; gap: 10px; }
+  .updated { display: block; text-align: center; line-height: 1.6; }
+  .updated .live { margin-right: 6px; vertical-align: middle; }
+  .updated span:nth-child(3) { display: none; }
+  .updated span:nth-child(4) { display: block; }
+  .tiles .tile + .tile { border-left: 0; border-top: 1px solid var(--border); }
+  .tile { justify-content: space-between; padding: 8px 4px; }
+  #mapviz { aspect-ratio: 1.92; }
+  #sim { aspect-ratio: 420 / 540; }
+  .pair { grid-template-columns: 1fr; gap: 2px; }
+  .pair .name { white-space: normal; }
+  .kt tr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 10px; border-bottom: 1px solid var(--border); padding: 4px 0; }
+  .kt tr > * { border-bottom: 0 !important; padding: 2px 0 !important; }
+  .kt tr > th:first-child { grid-column: 1 / -1; white-space: normal; }
+  .kt thead { display: none; }
+  .an-row { gap: 4px; }
+  .gossip-controls { gap: 8px 10px; }
+  .simstats { width: 100%; }
+}

@@ -117,12 +117,14 @@ function renderNodes(n) {
  *  - a peer that announced the tx, or sent it, is remembered and never announced to
  */
 function initGossip() {
-  const W = 900, H = 360, N = 42, MEAN_DELAY = 2.0, VALIDATE = 0.01, TX_EXTRA = 0.02, REAL_RUN_S = 14;
+  const NARROW = document.getElementById("sim").clientWidth < 560;   // phones: portrait network
+  const W = NARROW ? 420 : 900, H = NARROW ? 540 : 360, GAP = NARROW ? 50 : 58;
+  const N = 42, MEAN_DELAY = 2.0, VALIDATE = 0.01, TX_EXTRA = 0.02, REAL_RUN_S = 14;
   const rand = d3.randomLcg(7);
   const nodes = [];
   while (nodes.length < N) {
     const p = { x: 30 + rand() * (W - 60), y: 28 + rand() * (H - 56) };
-    if (nodes.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > 58)) nodes.push(p);
+    if (nodes.every((q) => Math.hypot(q.x - p.x, q.y - p.y) > GAP)) nodes.push(p);
   }
   nodes.forEach((p, i) => (p.id = i + 1));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
