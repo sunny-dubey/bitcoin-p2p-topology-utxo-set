@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BTC Live Map — the reachable Bitcoin network, live</title>
+  <meta name="description" content="A live map of reachable Bitcoin nodes, the mempool, new blocks, and 17 years of chain history decoded from a local Bitcoin Core block index.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="top">
+    <div class="brand">
+      <h1>BTC Live Map</h1>
+      <p class="sub">The reachable Bitcoin network, the mempool, and 17 years of chain history.</p>
+    </div>
+    <div class="mode" title="Public mode uses public APIs. Run local mode to see your own node's peers via ZMQ.">
+      <span class="dot live" aria-hidden="true"></span> Public mode
+    </div>
+  </header>
+
+  <section class="tiles" aria-label="Live network stats">
+    <div class="tile"><span class="label">Block height</span><span class="value" id="t-height">–</span></div>
+    <div class="tile"><span class="label">Since last block</span><span class="value" id="t-age">–</span></div>
+    <div class="tile"><span class="label">Mempool txs</span><span class="value" id="t-mempool">–</span></div>
+    <div class="tile"><span class="label">Mempool size</span><span class="value" id="t-vsize">–</span></div>
+    <div class="tile"><span class="label">Next-block fee</span><span class="value" id="t-fee">–</span></div>
+    <div class="tile"><span class="label">Reachable nodes</span><span class="value" id="t-nodes">–</span></div>
+  </section>
+
+  <main class="grid">
+    <section class="card map-card">
+      <div class="card-head">
+        <h2>Where reachable Bitcoin nodes run</h2>
+        <span class="meta" id="map-meta"></span>
+      </div>
+      <div id="map" role="img" aria-label="World map of geolocated Bitcoin nodes"></div>
+      <p class="note" id="map-note"></p>
+      <div class="split">
+        <div><h3>Network type</h3><div id="networks" class="bars"></div></div>
+        <div><h3>History served</h3><div id="services" class="bars"></div></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-head"><h2>Latest blocks</h2><span class="meta" id="blocks-meta"></span></div>
+        <ol id="blocks" class="blocks"></ol>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Mempool by fee rate</h2><span class="meta">vMB waiting</span></div>
+        <div id="feehist" class="bars"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Transactions arriving</h2><span class="meta">newest first</span></div>
+        <ul id="txfeed" class="txfeed"></ul>
+      </section>
+    </aside>
+
+    <section class="card">
+      <div class="card-head"><h2>Top countries</h2><span class="meta">clearnet nodes</span></div>
+      <div id="countries" class="bars"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Top hosting networks</h2><span class="meta">by ASN</span></div>
+      <div id="orgs" class="bars"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Node software</h2><span class="meta">all nodes</span></div>
+      <div id="clients" class="bars"></div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head">
+        <h2>Chain history, decoded from a local block index</h2>
+        <span class="meta" id="hist-meta"></span>
+      </div>
+      <div class="charts">
+        <figure><figcaption>Transactions per day</figcaption><div id="c-tx" class="chart"></div></figure>
+        <figure><figcaption>Estimated hashrate (EH/s, log scale)</figcaption><div id="c-hash" class="chart"></div></figure>
+        <figure><figcaption>Difficulty (log scale)</figcaption><div id="c-diff" class="chart"></div></figure>
+        <figure><figcaption>Blocks per day (target 144)</figcaption><div id="c-blocks" class="chart"></div></figure>
+      </div>
+      <details class="table-view">
+        <summary>View as table (per year)</summary>
+        <div id="hist-table"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>
+      <strong>How to read this:</strong> dots are reachable nodes found by the Bitnodes crawler and placed by IP
+      geolocation; Tor and I2P nodes have no IP and are counted but not mapped. Transactions carry no location, so
+      the live feed is not on the map. Live data: <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Blockstream Esplora API</a>.
+      Nodes: <a href="https://bitnodes.io">Bitnodes</a>.
+      <a href="https://db-ip.com">IP Geolocation by DB-IP</a> (CC BY 4.0).
+      History: decoded from Bitcoin Core's <code>blocks/index</code> LevelDB.
+    </p>
+  </footer>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

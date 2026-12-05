@@ -1,0 +1,22 @@
+# Raw node data: never commit (GitHub blocks files > 100 MB, and some of it is private)
+/data/
+*.ldb
+*.log
+*.csv
+chainstate*/
+blockindex*/
+wallet.dat
+wallets/
+peers.dat
+anchors.dat
+mempool.dat
+.cookie
+bitcoin.conf
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
