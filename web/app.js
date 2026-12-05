@@ -1,6 +1,6 @@
 /* Bitcoin P2P Topology & UTXO Set
  * data/nodes.json       Bitnodes snapshot, geolocated (rebuilt hourly by a GitHub Action)
- * data/chainstate.json  UTXO set summary from my node's chainstate (scripts/build_chainstate.py)
+ * data/chainstate.json  UTXO set summary from a Bitcoin Core chainstate (scripts/build_chainstate.py)
  */
 const $ = (id) => document.getElementById(id);
 const tip = $("tooltip");

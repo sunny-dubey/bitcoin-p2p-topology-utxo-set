@@ -1,6 +1,6 @@
 # Bitcoin P2P Topology & UTXO Set
 
-Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what my node's chainstate contains.
+Where Bitcoin nodes that accept incoming connections are, how they connect, how transactions propagate, and what the UTXO set (Bitcoin Core chainstate) contains.
 
 **Live:** https://sunny-dubey.github.io/bitcoin-p2p-topology-utxo-set/
 
@@ -9,7 +9,7 @@ Where Bitcoin nodes that accept incoming connections are, how they connect, how 
 1. **Node density by geo-IP:** reachable nodes, geolocated, combined into bubbles that split as you zoom.
 2. **How nodes connect:** reachable nodes by network: Tor, I2P, IPv4, IPv6.
 3. **Gossip protocol:** a simulation of `inv` / `getdata` propagation.
-4. **Chainstate visualizer:** the UTXO set through block 978,769, decoded from my Bitcoin Core node.
+4. **Chainstate visualizer:** the UTXO set through block 978,769, decoded from a Bitcoin Core chainstate.
 
 Node data refreshes hourly via GitHub Actions; the chainstate is a fixed snapshot.
 
