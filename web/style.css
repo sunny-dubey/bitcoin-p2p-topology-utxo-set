@@ -468,3 +468,31 @@ h3 { font-size: 15px; }
 .legend, .glegend { font-size: 12.5px; }
 .gossip-controls button, #an-go, .simbar button { font-size: 13.5px; }
 .kt thead th { text-transform: lowercase; }
+
+/* ===== v7 denser ===== */
+.viz-root { padding-bottom: 24px; }
+.hero { padding-top: 24px; }
+.hero h1 { margin-bottom: 4px; }
+.btc { width: 30px; height: 30px; font-size: 18px; }
+.lede { margin-bottom: 4px; line-height: 1.5; }
+.updated { margin-bottom: 12px; }
+.tile { flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; padding: 8px 12px; }
+.tile .value { font-size: clamp(18px, 2vw, 22px); }
+.sec { padding-top: 24px; }
+.sec > h2 { font-size: 19px; padding-top: 14px; margin-bottom: 2px; }
+.lead { margin-bottom: 8px; }
+.card { padding: 12px 14px; }
+h3 { margin-bottom: 8px; }
+.src { margin-top: 6px; }
+#mapviz { aspect-ratio: 2.3; }
+#sim { aspect-ratio: 3.4; }
+.chart { height: 170px; }
+.bars { gap: 6px; }
+.pairs { gap: 5px; }
+.toplocs { gap: 4px; }
+.frow { padding: 3px 0; }
+.kt th, .kt td { padding: 5px 10px 5px 0; }
+.cs-explain h3 { margin: 12px 0 4px; }
+.gossip-controls { margin-top: 8px; padding-top: 8px; }
+.an-samples, .an-inputs { margin-bottom: 8px; }
+.foot { margin-top: 28px; padding-top: 10px; }
