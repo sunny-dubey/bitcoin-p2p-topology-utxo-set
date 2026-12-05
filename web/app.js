@@ -544,7 +544,7 @@ AN.init().catch((e) => console.error(e));
     btn.setAttribute("aria-label", `Switch to ${next} mode`); btn.title = `Switch to ${next} mode`;
     if (meta) meta.content = t === "dark" ? "#0a0a0b" : "#f6f4ef";
   };
-  apply(root.dataset.theme === "light" ? "light" : "dark");
+  apply(root.dataset.theme === "dark" ? "dark" : "light");
   btn.addEventListener("click", () => {
     const t = root.dataset.theme === "dark" ? "light" : "dark";
     localStorage.setItem("theme", t); apply(t);
